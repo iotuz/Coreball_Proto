@@ -1,1 +1,19 @@
-{"name":"coreball-proto","private":true,"scripts":{"test":"node tests/game.test.cjs"},"devDependencies":{"playwright":"1.62.1"}}
+{
+  "name": "coreball-proto",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node tests/game.test.cjs && node tests/devices.test.cjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:game": "node tests/game.test.cjs",
+    "test:devices": "node tests/devices.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "prettier": "3.10.3",
+    "vite": "8.4.4"
+  }
+}

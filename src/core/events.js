@@ -1,0 +1,41 @@
+/* Tiny synchronous event bus. Game code announces what happened; UI, audio and perks react.
+ *
+ * Events in use (payload in braces):
+ *   runStart {seed}            reset() finished setting up a new run
+ *   runEnd   {}                the run is over (game over screen)
+ *   shot     {balls}           balls were launched
+ *   ballTick {ball}            once per live ball per physics tick, before it moves
+ *   hit      {gem, amount, fromBall}  a crystal took damage (and survived or not)
+ *   destroy  {gem, points}     a crystal was destroyed and its reward granted
+ *   waveEnd  {wave, lost}      crystals descended and damage was taken; run continues
+ *   waveStart {wave}           the new wave's crystals have been spawned
+ *   levelUp  {level}           enough XP for a new level (a pick is now pending)
+ *   upgradeChosen {id}         a level-up was spent on damage / size / extra
+ *   perkEarned {}              a boss was defeated: a 1-of-3 perk pick is pending
+ *   perkChosen {id}            a perk was taken from the offer
+ *   changed  {}                HUD-visible values changed (also fired ~10×/s by the loop)
+ */
+
+const handlers = new Map();
+
+/** Subscribe; returns an unsubscribe function. */
+export function on(type, fn) {
+  if (!handlers.has(type)) handlers.set(type, []);
+  handlers.get(type).push(fn);
+  return () => off(type, fn);
+}
+
+export function off(type, fn) {
+  const list = handlers.get(type);
+  if (list)
+    handlers.set(
+      type,
+      list.filter((h) => h !== fn),
+    );
+}
+
+/** Call every handler for `type`, in subscription order, synchronously. */
+export function emit(type, payload = {}) {
+  const list = handlers.get(type);
+  if (list) for (const fn of list) fn(payload);
+}
