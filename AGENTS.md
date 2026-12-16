@@ -59,11 +59,15 @@ Progression (decided with the user; don't bring back a currency shop without ask
 - Every card rolls a **rarity**: common (white) · uncommon (green) · rare (blue) · epic (purple) · legendary
   (gold). Weights are in `RARITIES`, and the effect strength comes from each card's `amounts[rarity]`.
   Card types differ, so the rarest card is often, but not always, the best pick. Luck shifts the odds up.
-- A **boss every 10 waves** (`BOSS_EVERY`). Defeating it offers 3 perk cards from `PERKS` (saw blades,
-  sideguns, regen), always rare or better. Rarity decides how many perk levels a pick adds (rare 1, epic 2,
-  legendary 3). New perks need an entry in `game/perks.js` plus a `super<id>` button in `index.html`. New
-  level-up cards only need an entry in `UPGRADES`, and their effect goes into the rules via `run.bonus`.
-- Both choice screens open on their own between shots (never mid-shot). Closing one keeps the pick.
+- A **boss every 10 waves** (`BOSS_EVERY`). Defeating it offers 3 perk cards from `PERKS` (sideguns, saw
+  blades, regen, chain lightning, blast core, giant slayer, shield, vampire), always rare or better. Rarity
+  decides how many perk levels a pick adds (rare 1, epic 2, legendary 3). A new perk only needs an entry in
+  `game/perks.js` with `name`, `description`, `effect(level)` and an emoji `icon` (or an SVG `art`
+  template `perkart-<id>` in `index.html`). Counters a perk keeps go in `run.perkState[id]`. New level-up
+  cards only need an entry in `UPGRADES`, and their effect goes into the rules via `run.bonus`.
+- Both choice screens pop up **the moment** a pick is earned, even mid-shot, and pause the game
+  (`session.shopOpen`) until a card is chosen. There is no close button. Several pending picks come one after
+  another, level-ups first, then boss perks (`promptChoice` in `ui/progression.js`).
 
 Rules of the road:
 
@@ -75,13 +79,13 @@ Rules of the road:
   `emit('changed')` or another event (see the list in `core/events.js`) and let the UI subscribe. There
   should be no import cycles.
 - **Perks** live in `game/perks.js` as data: `hooks` (react to events) and `modifiers` (adjust values via
-  `modify(stat, value)`). Add new upgrades there rather than inside physics.
+  `modify(stat, value, context)`, e.g. `hitDamage`, `floorDamage`, `pierces`, `ballRadius`). Add new upgrades there rather than inside physics.
 - The tests drive the game through the globals in `debug/globals.js`. A new export is picked up only if that
   file imports the module, so keep its import list complete when adding a module.
 
 ## Shipping
 
-- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.1</title>` and the `.sub`
+- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.2</title>` and the `.sub`
   line). Installed copies compare that title with the live one and reload between shots when it is newer,
   so **bump it for every release**.
 - `sw.js` is network-first (always fresh online, cached for offline). It needs no edits for normal releases

@@ -107,7 +107,8 @@ export function physics() {
     !live &&
     !run.projectiles.length &&
     !run.rings.some((r) => r.explosion) &&
-    !session.superPaused
+    !session.superPaused &&
+    !session.shopOpen // finish the shot only after the pick
   )
     endShot();
 }

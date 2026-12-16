@@ -1,6 +1,6 @@
-/* Level-up and boss-perk screens. They open on their own between shots when a pick is
- * waiting (never mid-shot), and can be reopened from the two footer buttons.
- * Closing a screen keeps the pick for later. */
+/* Level-up and boss-perk screens. They open the moment a pick is earned (even mid-shot),
+ * pause the game, and can't be closed: the only way out is to choose a card.
+ * Several picks waiting are shown one after another, level-ups first. */
 import { on } from '../core/events.js';
 import { run, session, view } from '../core/state.js';
 import { PERKS } from '../game/perks.js';
@@ -10,114 +10,109 @@ import {
   choosePerk,
   chooseUpgrade,
   describeUpgrade,
+  perkLevelsFor,
 } from '../game/progression.js';
 import { unlockAudio } from '../audio/sfx.js';
 import { $ } from './dom.js';
 import { update } from './hud.js';
 
-function open(id) {
-  if (id === 'shop') renderLevelCards();
-  session.aim = null;
-  session.shopOpen = true;
-  $(id === 'shop' ? 'supershop' : 'shop').hidden = true;
-  $(id).hidden = false;
-  update();
+/** Which screen should be up right now: 'shop' (level-up), 'supershop' (boss perk) or none. */
+function wantedScreen() {
+  if (run.ended) return null;
+  if (run.pendingLevels > 0 && run.levelOffer) return 'shop';
+  if (run.pendingPerks > 0 && run.perkOffer) return 'supershop';
+  return null;
 }
 
-function close(id) {
-  $(id).hidden = true;
-  session.shopOpen = !$('shop').hidden || !$('supershop').hidden;
-  update();
+/** Show the screen for the next pick (or none), pausing the game while one is up. */
+export function promptChoice() {
+  const wanted = wantedScreen();
+  if (wanted === 'shop') renderLevelCards();
+  if (wanted === 'supershop') renderPerkCards();
+  for (const id of ['shop', 'supershop']) {
+    const show = id === wanted;
+    if ($(id).hidden === show) $(id).hidden = !show;
+  }
+  if (wanted && !session.shopOpen) session.aim = null; // drop a drag in progress
+  if (session.shopOpen !== !!wanted) {
+    session.shopOpen = !!wanted;
+    update();
+  }
+}
+for (const type of ['levelUp', 'perkEarned', 'changed', 'runStart', 'runEnd'])
+  on(type, promptChoice);
+
+function card(rarity, parts) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'card rarity-' + RARITIES[rarity].id;
+  for (const [className, content] of parts) {
+    const span = document.createElement('span');
+    span.className = className;
+    if (typeof content === 'string') span.textContent = content;
+    else span.append(content);
+    button.append(span);
+  }
+  return button;
 }
 
-/** True while it's safe to interrupt: between shots, nothing still flying or emerging. */
-function quietMoment() {
-  return (
-    !run.active &&
-    !run.ended &&
-    !session.shopOpen &&
-    !session.aim &&
-    !run.spawnFramesRemaining &&
-    !run.coins.length
-  );
-}
+// Cards are rebuilt only when a new offer is rolled.
+let shownLevelOffer, shownPerkOffer;
 
-// Open a screen automatically once per new pick (not again if the player closed it).
-let prompted = { wave: 0, levels: 0, perks: 0 };
-export function maybePromptChoice() {
-  if (!quietMoment()) return;
-  const fresh =
-    prompted.wave !== run.wave ? { wave: run.wave, levels: 0, perks: 0 } : { ...prompted };
-  if (run.pendingLevels > fresh.levels) {
-    prompted = { ...fresh, levels: run.pendingLevels, perks: run.pendingPerks };
-    open('shop');
-  } else if (run.pendingPerks > fresh.perks) {
-    prompted = { ...fresh, levels: run.pendingLevels, perks: run.pendingPerks };
-    open('supershop');
-  } else prompted = { ...fresh, levels: run.pendingLevels, perks: run.pendingPerks };
-}
-on('changed', maybePromptChoice);
-on('runStart', () => (prompted = { wave: 0, levels: 0, perks: 0 }));
-
-// Level-up cards are rebuilt whenever a new offer is rolled.
-let shownOffer;
 function renderLevelCards() {
-  if (run.levelOffer === shownOffer && $('levelcards').childElementCount) return;
-  shownOffer = run.levelOffer;
-  const cards = (run.levelOffer || []).map((card, index) => {
-    const upgrade = UPGRADES[card.type];
-    const rarity = RARITIES[card.rarity];
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'card rarity-' + rarity.id;
-    button.disabled = run.pendingLevels < 1 || run.ended;
-    const parts = [
+  if (run.levelOffer === shownLevelOffer) return;
+  shownLevelOffer = run.levelOffer;
+  const cards = (run.levelOffer || []).map((offer, index) => {
+    const upgrade = UPGRADES[offer.type];
+    const button = card(offer.rarity, [
       ['card-icon', upgrade.icon],
-      ['card-rarity', rarity.name],
+      ['card-rarity', RARITIES[offer.rarity].name],
       ['card-name', upgrade.name],
-      ['card-effect', describeUpgrade(card)],
-    ];
-    for (const [className, text] of parts) {
-      const span = document.createElement('span');
-      span.className = className;
-      span.textContent = text;
-      button.append(span);
-    }
+      ['card-effect', describeUpgrade(offer)],
+    ]);
     button.onclick = () => {
       unlockAudio();
       if (!chooseUpgrade(index)) return;
       window.COREBALL_AUDIO.playUpgrade();
-      if (run.pendingLevels < 1) {
-        close('shop');
-        if (run.pendingPerks > 0) open('supershop');
-      } else renderLevelCards();
+      promptChoice();
     };
     return button;
   });
   $('levelcards').replaceChildren(...cards);
 }
-on('changed', renderLevelCards);
-on('runStart', () => (shownOffer = undefined));
 
-for (const id of Object.keys(PERKS))
-  $('super' + id).onclick = () => {
-    if (!choosePerk(id)) return;
-    window.COREBALL_AUDIO.playSuperUpgrade();
-    if (run.pendingPerks < 1) close('supershop');
-  };
+/** The original three perks keep their SVG art (templates in index.html); newer ones use an emoji. */
+function perkIcon(perk) {
+  const template = perk.art && $('perkart-' + perk.art);
+  return template ? template.content.cloneNode(true) : perk.icon;
+}
 
-$('openupgrade').onclick = () => {
-  if (run.ended) return;
-  open('shop');
-};
+function renderPerkCards() {
+  if (run.perkOffer === shownPerkOffer) return;
+  shownPerkOffer = run.perkOffer;
+  const cards = (run.perkOffer || []).map((offer) => {
+    const perk = PERKS[offer.id];
+    const now = run.superLevels[offer.id] || 0;
+    const next = now + perkLevelsFor(offer);
+    const button = card(offer.rarity, [
+      ['card-icon', perkIcon(perk)],
+      ['card-rarity', RARITIES[offer.rarity].name + ' · LV ' + now + ' → ' + next],
+      ['card-name', perk.name],
+      ['card-effect', perk.effect(next)],
+      ['card-note', perk.description],
+    ]);
+    button.onclick = () => {
+      unlockAudio();
+      if (!choosePerk(offer.id)) return;
+      window.COREBALL_AUDIO.playSuperUpgrade();
+      promptChoice();
+    };
+    return button;
+  });
+  $('perkcards').replaceChildren(...cards);
+}
 
-$('opensuper').onclick = () => {
-  if (run.ended) return;
-  open('supershop');
-};
-
-$('closeshop').onclick = () => close('shop');
-$('closesuper').onclick = () => close('supershop');
+on('runStart', () => (shownLevelOffer = shownPerkOffer = undefined));
 
 $('gray3d').onclick = () => {
   const art = window.COREBALL_GREY3D;

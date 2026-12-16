@@ -76,7 +76,7 @@ if ('ResizeObserver' in window) {
 
 window.COREBALL_ART_READY.then(() => {
   view.gemLayerDirty = true;
-  for (const id of ['supericon', 'supermenuicon']) {
+  for (const id of ['supermenuicon']) {
     const c = $(id);
     if (!c) continue;
     const icon = c.getContext('2d');

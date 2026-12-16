@@ -293,6 +293,81 @@ const assert = require('node:assert/strict'),
       active = true;
       for (let i = 0; i < 60; i++) physics();
       r.gunsPerk = projectiles.length === 4 && projectiles.every((p) => p.damage === 2);
+      // New boss perks.
+      reset();
+      superLevels.slayer = 1;
+      const big = { x: 180, y: 200, t: 8, hp: 100, boss: true, bossLevel: 0, dead: false };
+      const small = { x: 60, y: 200, t: 0, hp: 100, dead: false };
+      gems = [big, small];
+      hitGem(big, 10);
+      hitGem(small, 10);
+      r.slayerPerk = big.hp === 84 && small.hp === 89;
+      reset();
+      superLevels.shield = 1;
+      hp = 100;
+      gems = [{ x: 180, y: FLOOR, t: 0, hp: 10, dead: false }];
+      endShot();
+      r.shieldPerk = hp === 96;
+      reset();
+      superLevels.vampire = 1;
+      hp = 50;
+      gems = Array.from({ length: 10 }, (_, i) => ({
+        x: 20 + i * 30,
+        y: 200,
+        t: 0,
+        hp: 1,
+        dead: false,
+      }));
+      for (const g of [...gems]) destroy(g);
+      r.vampirePerk = hp === 52;
+      reset();
+      superLevels.chain = 1;
+      active = true;
+      emit('shot', { balls: [] });
+      const first = { x: 100, y: 200, t: 0, hp: 1, dead: false };
+      const near = { x: 140, y: 200, t: 0, hp: 50, dead: false };
+      gems = [first, near];
+      destroy(first);
+      for (let i = 0; i < 12; i++) advanceProjectiles();
+      r.chainPerk = near.hp === 46 && perkState.chain.left === 5;
+      reset();
+      superLevels.core = 1;
+      const anvil = { x: 180, y: 200, t: 0, hp: 500, dead: false };
+      const side = { x: 200, y: 200, t: 0, hp: 50, dead: false };
+      gems = [anvil, side];
+      for (let i = 0; i < 6; i++) hitGem(anvil, 1, true);
+      const blast = rings.find((ring) => ring.explosion);
+      for (let i = 0; i < 40; i++) advanceExplosions();
+      r.blastCore = !!blast && blast.damage === 10 && side.hp === 40 && anvil.hp === 494;
+      // Picks pop up at once, pause the game and can't be closed; level-ups come first.
+      reset();
+      gems = [];
+      balls = [{ x: 180, y: 300, vx: 0, vy: -3, live: true }];
+      active = true;
+      gainXp(xpToNext(1));
+      const boss2 = { x: 180, y: 200, t: 8, hp: 1, boss: true, bossLevel: 0, dead: false };
+      gems = [boss2];
+      destroy(boss2);
+      const y0 = balls[0].y;
+      physics();
+      const levelFirst =
+        !document.getElementById('shop').hidden &&
+        document.getElementById('supershop').hidden &&
+        shopOpen &&
+        balls[0].y === y0 &&
+        !document.getElementById('closeshop') &&
+        !document.getElementById('closesuper');
+      document.querySelector('#levelcards .card').click();
+      const perkNext =
+        document.getElementById('shop').hidden && !document.getElementById('supershop').hidden;
+      document.querySelector('#perkcards .card').click();
+      r.popups =
+        levelFirst &&
+        perkNext &&
+        document.getElementById('supershop').hidden &&
+        !shopOpen &&
+        pendingLevels === 0 &&
+        pendingPerks === 0;
       // Events: game code announces destruction; listeners can unsubscribe.
       reset();
       let destroyed = 0;

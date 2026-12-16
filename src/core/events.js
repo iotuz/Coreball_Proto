@@ -9,9 +9,9 @@
  *   destroy  {gem, points}     a crystal was destroyed and its reward granted
  *   waveEnd  {wave, lost}      crystals descended and damage was taken; run continues
  *   waveStart {wave}           the new wave's crystals have been spawned
- *   levelUp  {level}           enough XP for a new level (a pick is now pending)
+ *   levelUp  {level}           enough XP for a new level: the level-up screen pops up at once
  *   upgradeChosen {id}         a level-up was spent on damage / size / extra
- *   perkEarned {}              a boss was defeated: a 1-of-3 perk pick is pending
+ *   perkEarned {}              a boss was defeated: the 1-of-3 perk screen pops up at once
  *   perkChosen {id}            a perk was taken from the offer
  *   changed  {}                HUD-visible values changed (also fired ~10×/s by the loop)
  */

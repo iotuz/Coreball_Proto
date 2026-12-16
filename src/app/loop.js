@@ -28,10 +28,11 @@ export function stepWorld(elapsed) {
   if (session.fastForward && run.active && !document.hidden)
     session.fastNoHitMs += Math.min(250, elapsed);
   let n = 0;
-  while (session.acc >= 16.67 && n < 3) {
+  // A pick screen can open mid-step (level-up, boss down): stop right there.
+  while (session.acc >= 16.67 && n < 3 && !session.shopOpen) {
     const steps = session.fastForward ? FAST_MULTIPLIER : 1;
     for (let k = 0; k < steps; k++) {
-      if (k > 0 && !run.active) break;
+      if ((k > 0 && !run.active) || session.shopOpen) break;
       physics();
       advanceEffects();
     }

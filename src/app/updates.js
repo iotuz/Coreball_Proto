@@ -3,6 +3,7 @@ import { restoreRng, rngState } from '../core/rng.js';
 import { run, session, view } from '../core/state.js';
 import { CEILING } from '../game/arena.js';
 import { launchY } from '../game/balls.js';
+import { PERKS, freshPerkLevels } from '../game/perks.js';
 import { railAboveLaunchZone } from '../game/placement.js';
 import { freshBonus, offerPerks, offerUpgrades } from '../game/progression.js';
 import { finishGame, reset } from '../game/run.js';
@@ -40,6 +41,7 @@ export function saveForUpdate() {
     rails: run.rails,
     coins: run.coins,
     superLevels: run.superLevels,
+    perkState: run.perkState,
     ended: run.ended,
     rng: rngState(),
   };
@@ -102,13 +104,15 @@ export function resumeAfterUpdate() {
       gems: run.gems,
       rails: run.rails,
       coins: run.coins,
-      superLevels: run.superLevels,
       ended: run.ended,
     } = data);
+    run.superLevels = { ...freshPerkLevels(), ...data.superLevels };
+    run.perkState = data.perkState && typeof data.perkState === 'object' ? data.perkState : {};
     // Offers are lists of cards ({ id | type, rarity }); anything else is re-rolled below.
     const cards = (list) =>
       Array.isArray(list) && list.every((c) => c && Number.isInteger(c.rarity));
-    run.perkOffer = cards(data.perkOffer) ? data.perkOffer : null;
+    run.perkOffer =
+      cards(data.perkOffer) && data.perkOffer.every((c) => c.id in PERKS) ? data.perkOffer : null;
     run.levelOffer = cards(data.levelOffer) ? data.levelOffer : null;
     run.bonus = { ...freshBonus(), ...(data.bonus || {}) };
     // Continue the same random sequence (older saves have no rng: keep the fresh seed).

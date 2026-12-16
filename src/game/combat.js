@@ -5,6 +5,7 @@ import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { cols } from './config.js';
 import { gemRadius, jewelTier, reward } from './gems.js';
+import { modify } from './perks.js';
 import { freeGemPosition } from './placement.js';
 import { grantPerkPick } from './progression.js';
 import { sound } from '../audio/sfx.js';
@@ -70,6 +71,7 @@ export function hitGem(g, amount, fromBall = false) {
     destroy(g);
     return;
   }
+  amount = Math.round(modify('hitDamage', amount, g)); // e.g. GIANT SLAYER
   // CRITICAL HITS cards: ball hits sometimes deal triple damage.
   const crit = fromBall && run.bonus.crit > 0 && chance(run.bonus.crit);
   if (crit) {
@@ -144,7 +146,7 @@ export function advanceExplosions() {
       if (Math.hypot(g.x - ring.x, g.y - ring.y) <= ring.r + gemRadius(g)) {
         ring.affected.add(g);
         if (ring.push) pushGemUp(g);
-        else hitGem(g, 24);
+        else hitGem(g, ring.damage ?? 24);
       }
     }
   }

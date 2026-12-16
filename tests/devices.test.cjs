@@ -18,7 +18,7 @@ const path = require('node:path');
 const { serve } = require('./static-server.cjs');
 
 const DEVICES = ['iPhone SE', 'iPhone 13', 'iPhone 15 Pro Max', 'Pixel 7', 'Galaxy S9+'];
-const CONTROLS = ['fastforward', 'openupgrade', 'opensuper', 'soundtest', 'music', 'reset'];
+const CONTROLS = ['fastforward', 'gray3d', 'soundtest', 'music', 'reset'];
 const GL_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 async function launch(type) {
@@ -92,11 +92,14 @@ async function checkDevice(name, url, browsers) {
     }));
     assert.deepEqual(fired, { active: true, balls: 1, upward: true }, name + ': drag fires a shot');
 
-    // Tapping a menu button works with touch input.
-    await page.evaluate(() => endShot());
-    await page.tap('#openupgrade');
-    assert.equal(await page.locator('#shop').isHidden(), false, name + ': UPGRADE tap opens shop');
-    await page.tap('#closeshop');
+    // A level-up pops up at once and is closed by tapping a card (touch input).
+    await page.evaluate(() => {
+      endShot();
+      gainXp(xpToNext(level));
+    });
+    assert.equal(await page.locator('#shop').isHidden(), false, name + ': level-up pops up');
+    await page.tap('#levelcards .card');
+    assert.equal(await page.locator('#shop').isHidden(), true, name + ': card tap picks it');
 
     if (process.env.COREBALL_SCREENSHOT_DIR) {
       fs.mkdirSync(process.env.COREBALL_SCREENSHOT_DIR, { recursive: true });

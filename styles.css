@@ -290,13 +290,6 @@ body {
   background: url('./assets/cave-mouth-v11.png') center 25%/100% 180% no-repeat;
   filter: drop-shadow(0 2px 3px #090515);
 }
-.upgrade-launch {
-  grid-template-columns: 1fr;
-}
-.upgrade-launch button {
-  font-size: 15px;
-  min-height: 62px;
-}
 .modal[hidden] {
   display: none;
 }
@@ -340,13 +333,6 @@ body {
   border: 1px solid #9884cd;
   color: white;
 }
-.super-options {
-  grid-template-columns: 1fr;
-}
-.super-options button {
-  font-size: 13px;
-  min-height: 85px;
-}
 .shop-balance {
   display: inline-block;
   min-width: 120px;
@@ -378,29 +364,6 @@ body {
 .super-price {
   color: #f0c1ff !important;
 }
-.super-options {
-  gap: 6px;
-}
-.super-options button {
-  min-height: 68px;
-}
-.super-options .cost {
-  font-size: 13px;
-}
-.super-options small {
-  margin-top: 4px;
-}
-#openupgrade.affordable {
-  animation: upgrade-fire 1.3s ease-in-out infinite;
-  color: #fff4c9;
-  text-shadow:
-    0 0 5px #ffb133,
-    0 -3px 12px #ff6a00;
-  box-shadow:
-    0 0 12px #ff901966,
-    inset 0 0 18px #ff8b0022;
-  border-radius: 12px;
-}
 @keyframes upgrade-fire {
   0%,
   100% {
@@ -414,12 +377,6 @@ body {
     box-shadow:
       0 0 22px #ff901988,
       inset 0 0 25px #ff8b0044;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #openupgrade.affordable {
-    animation: none;
-    filter: drop-shadow(0 0 7px #ff8c00);
   }
 }
 /* V13.0 — viewport-safe mobile game shell */
@@ -560,14 +517,6 @@ button {
     0 3px 8px #0003;
   text-shadow: none;
 }
-.upgrade-launch button {
-  min-height: 48px;
-  padding: 10px;
-  font-size: 14px;
-  letter-spacing: 1.8px;
-  background: linear-gradient(125deg, #3c497c, #353258 55%, #29415e);
-  border-color: #b0b7f070;
-}
 .bottom {
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -677,26 +626,6 @@ button {
   margin-bottom: 12px !important;
   font-size: 10px !important;
 }
-#shop .super-options button {
-  min-height: 67px;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  text-align: left;
-  padding: 12px;
-  font-size: 11px;
-  align-items: center;
-}
-#shop .super-options .cost {
-  font-size: 11px;
-  margin: 0;
-  color: #e5c7ff;
-}
-#shop .super-options small {
-  grid-column: 1 / -1;
-  margin: 5px 0 0;
-  font-size: 10px;
-  color: #afbdd3;
-}
 .close-modal {
   position: sticky;
   bottom: -1px;
@@ -730,9 +659,6 @@ button {
   .foot {
     padding-top: 7px;
     padding-bottom: 5px;
-  }
-  .upgrade-launch button {
-    min-height: 42px;
   }
   .bottom {
     margin-top: 5px;
@@ -778,19 +704,6 @@ button {
   border-image-repeat: stretch;
   filter: drop-shadow(0 0 4px #895cff55);
 }
-.upgrade-launch button {
-  min-height: 58px;
-  padding: 14px 28px;
-  letter-spacing: 1.7px;
-  font-size: 14px;
-  color: #eff7ff;
-}
-.upgrade-launch button::before {
-  inset: -3px -5px;
-  border-width: 21px 32px;
-  border-image-width: 21px 32px;
-  filter: drop-shadow(0 0 6px #7656ff77);
-}
 .bottom button {
   padding: 10px 17px;
   min-height: 43px;
@@ -830,10 +743,6 @@ button {
   border: 0;
   background: transparent;
 }
-#shop .super-options button {
-  min-height: 76px;
-  padding: 16px 23px;
-}
 #shop .upgrades button:not(:disabled)::before {
   filter: drop-shadow(0 0 5px #bb8bff99);
 }
@@ -856,17 +765,7 @@ button {
     radial-gradient(ellipse at 50% 0, #44337466, transparent 80%), linear-gradient(#0d1730, #080d20);
   padding-top: 10px;
 }
-#openupgrade.affordable {
-  border-radius: 0;
-  box-shadow: none;
-}
-#openupgrade.affordable::before {
-  filter: drop-shadow(0 -2px 7px #ff9c38);
-}
 @media (max-height: 650px) {
-  .upgrade-launch button {
-    min-height: 50px;
-  }
   .bottom button {
     min-height: 40px;
   }
@@ -906,42 +805,6 @@ button {
   white-space: nowrap;
   pointer-events: none;
 }
-.upgrade-launch {
-  grid-template-columns: 1fr 1.22fr;
-  gap: 9px;
-}
-.upgrade-launch #openupgrade {
-  font-size: 11px;
-  letter-spacing: 0.8px;
-  padding: 12px 15px;
-}
-#opensuper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 8px 13px;
-  font-size: 10px;
-  letter-spacing: 0.3px;
-  min-width: 0;
-  color: #ead4ff;
-}
-.super-label {
-  max-width: 75px;
-  line-height: 1.4;
-}
-.super-wallet {
-  display: flex;
-  align-items: center;
-  gap: 1px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: #fff0ff;
-}
-.super-wallet canvas {
-  width: 28px;
-  height: 28px;
-}
 .super-menu-balance {
   display: flex;
   align-items: center;
@@ -961,13 +824,6 @@ button {
   font-size: 11px;
   color: #d1c3e4;
 }
-#opensuper.available {
-  animation: super-ready 1.6s ease-in-out infinite;
-  text-shadow: 0 0 9px #d77fff;
-}
-#opensuper.available::before {
-  filter: drop-shadow(0 0 9px #d66bff);
-}
 @keyframes super-ready {
   0%,
   100% {
@@ -976,26 +832,6 @@ button {
   50% {
     filter: drop-shadow(0 0 9px #dc91ffbb);
   }
-}
-#supershop .super-options button {
-  display: grid;
-  grid-template-columns: 63px 1fr;
-  grid-template-rows: auto auto auto;
-  align-items: center;
-  column-gap: 9px;
-  text-align: left;
-  min-height: 108px;
-  padding: 15px 21px;
-  font-size: 12px;
-}
-#supershop .power-art {
-  width: 60px;
-  height: 60px;
-  grid-row: 1/4;
-  filter: drop-shadow(0 0 5px #89b9ff88);
-}
-#supershop .heal-art {
-  filter: drop-shadow(0 0 8px #38ff91);
 }
 #supershop .cost {
   font-size: 12px;
@@ -1006,36 +842,6 @@ button {
   font-size: 10px;
   margin-top: 5px;
   color: #c2cee7;
-}
-#supershop .super-options button:disabled {
-  opacity: 0.55;
-  filter: none;
-}
-@media (max-width: 350px) {
-  #opensuper {
-    font-size: 9px;
-    padding-inline: 10px;
-  }
-  .super-wallet {
-    font-size: 11px;
-  }
-  .super-wallet canvas {
-    width: 23px;
-    height: 23px;
-  }
-  #supershop .super-options button {
-    grid-template-columns: 50px 1fr;
-    padding-inline: 17px;
-  }
-  #supershop .power-art {
-    width: 48px;
-    height: 48px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #opensuper.available {
-    animation: none;
-  }
 }
 #lootfx {
   position: fixed;
@@ -1071,17 +877,28 @@ button {
   color: #9eb5d7;
 }
 .bottom {
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 1fr auto auto auto auto;
   gap: 4px;
 }
-#music {
+#gray3d {
+  grid-column: 2;
+  min-width: 37px;
+  padding-inline: 8px;
+}
+#gray3d:disabled {
+  opacity: 0.5;
+}
+#soundtest {
   grid-column: 3;
+}
+#music {
+  grid-column: 4;
   min-width: 37px;
   padding: 7px;
   font-size: 16px;
 }
 #reset {
-  grid-column: 4;
+  grid-column: 5;
 }
 .bottom button {
   padding-inline: 11px;
@@ -1431,17 +1248,6 @@ button {
   color: #f2efff !important;
   text-shadow: 0 1px 4px #000;
 }
-.close-modal.art-mode {
-  position: relative;
-  bottom: auto;
-  min-height: 44px;
-  font-size: 10px;
-  color: #cce9ff;
-  margin-top: 14px;
-}
-.close-modal.art-mode:disabled {
-  opacity: 0.5;
-}
 
 /* Score wallet layout (moved from runtime-injected <style> tags in the audio script; kept last to preserve cascade order). */
 .brand > div:first-child {
@@ -1491,11 +1297,6 @@ button {
 }
 
 /* Level button. */
-#openupgrade {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
 /* The top bar shows XP toward the next level. */
 .hpbar.xp-top > div {
@@ -1587,8 +1388,16 @@ button {
   }
 }
 
-[id^='super'][class*='rarity-'] {
-  outline: 2px solid var(--rarity);
-  outline-offset: -4px;
-  border-radius: 12px;
+/* Boss perk cards: a short description under the effect, SVG art inside the icon. */
+.card .card-note {
+  grid-column: 2;
+  font-size: 9px;
+  color: #8fa3c8;
+}
+.card .card-icon svg {
+  width: 36px;
+  height: 36px;
+}
+#perkcards .card .card-icon {
+  grid-row: span 4;
 }

@@ -5,6 +5,7 @@ import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { launchY } from './balls.js';
 import { gemRadius } from './gems.js';
+import { freshPerkLevels, modify } from './perks.js';
 import { distanceToRail, railAboveLaunchZone, railOnBoard } from './placement.js';
 import { BOSS_EVERY, freshBonus } from './progression.js';
 import { addGems, crystalDescent, resolveRailOverlaps, spawnBoss, spawnCount } from './spawning.js';
@@ -18,7 +19,8 @@ export function reset(seed) {
   seedRng(run.seed);
   view.walletFlash = 0;
   run.healingTexts = [];
-  run.superLevels = { guns: 0, saw: 0, regen: 0 };
+  run.superLevels = freshPerkLevels();
+  run.perkState = {};
   session.superPaused = false;
   session.shopOpen = false;
   run.projectiles = [];
@@ -92,7 +94,7 @@ export function endShot() {
       g.dead = true;
     }
   }
-  lost = Math.round(lost * (1 - run.bonus.armor)); // ARMOR cards
+  lost = Math.round(modify('floorDamage', lost) * (1 - run.bonus.armor)); // SHIELD, ARMOR
   run.gems = run.gems.filter((g) => !g.dead);
   for (const rail of run.rails) rail.y += 15;
   run.rails = run.rails.filter(railAboveLaunchZone);

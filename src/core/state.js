@@ -19,7 +19,8 @@ export const run = {
   damage: undefined,
   size: undefined,
   extra: undefined,
-  superLevels: { guns: 0, saw: 0, regen: 0 },
+  superLevels: {}, // boss perk levels by id (game/perks.js)
+  perkState: {}, // per-perk counters, e.g. vampire kills
   gems: [],
   balls: [],
   shards: [],
