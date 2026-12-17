@@ -3,10 +3,11 @@
  * Events in use (payload in braces):
  *   runStart {seed}            reset() finished setting up a new run
  *   runEnd   {}                the run is over (game over screen)
- *   shot     {balls}           balls were launched
+ *   shot     {balls, dx, dy, launch}           balls were launched
  *   ballTick {ball}            once per live ball per physics tick, before it moves
  *   hit      {gem, amount, fromBall}  a crystal took damage (and survived or not)
- *   destroy  {gem, points}     a crystal was destroyed and its reward granted
+ *   destroy  {gem, points, ball}     a crystal was destroyed and its reward granted
+ *   descended {}              crystals and rails moved, before overlap resolution
  *   waveEnd  {wave, lost}      crystals descended and damage was taken; run continues
  *   waveStart {wave}           the new wave's crystals have been spawned
  *   levelUp  {level}           enough XP for a new level: the level-up screen pops up at once

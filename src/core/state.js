@@ -14,7 +14,8 @@ export const run = {
   perkOffer: null,
   levelOffer: null,
   /** Stats raised by level-up cards (see freshBonus in game/progression.js). */
-  bonus: { armor: 0, xp: 0, bombs: 0, crit: 0, descent: 0, blast: 0, luck: 0 },
+  bonus: {},
+  thornsApplied: false,
   scoreTotal: undefined,
   damage: undefined,
   size: undefined,

@@ -9,6 +9,7 @@ import {
   UPGRADES,
   choosePerk,
   chooseUpgrade,
+  rerollUpgrades,
   describeUpgrade,
   perkLevelsFor,
 } from '../game/progression.js';
@@ -59,7 +60,10 @@ function card(rarity, parts) {
 // Cards are rebuilt only when a new offer is rolled.
 let shownLevelOffer, shownPerkOffer;
 
+$('reroll').onclick = rerollUpgrades;
 function renderLevelCards() {
+  $('reroll').hidden = !run.bonus.reroll;
+  $('reroll').textContent = '🎲 REROLL ×' + run.bonus.reroll;
   if (run.levelOffer === shownLevelOffer) return;
   shownLevelOffer = run.levelOffer;
   const cards = (run.levelOffer || []).map((offer, index) => {

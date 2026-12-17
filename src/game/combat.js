@@ -5,7 +5,7 @@ import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { cols } from './config.js';
 import { gemRadius, jewelTier, reward } from './gems.js';
-import { modify } from './perks.js';
+import { heal, modify } from './perks.js';
 import { freeGemPosition } from './placement.js';
 import { grantPerkPick } from './progression.js';
 import { sound } from '../audio/sfx.js';
@@ -37,7 +37,7 @@ export function shardsAt(x, y, t, count = 9) {
   if (run.shards.length > 420) run.shards.splice(0, run.shards.length - 420);
 }
 
-export function awardDestroyed(g) {
+export function awardDestroyed(g, ball = null) {
   if (g.dead) return false;
   if (g.super) {
     g.dead = true;
@@ -57,18 +57,27 @@ export function awardDestroyed(g) {
   const points = g.boss ? 250 + (g.bossLevel || 0) * 50 : reward(g.t);
   run.scoreTotal += points;
   run.coins.push({ x: g.x, y: g.y, vx: fxRand(-1, 1), vy: -fxRand(1, 2), v: points, life: 0 });
-  if (g.boss) grantPerkPick();
-  emit('destroy', { gem: g, points });
+  if (g.boss) {
+    heal(run.bonus.secondwind);
+    grantPerkPick();
+  }
+  emit('destroy', { gem: g, points, ball });
   return true;
 }
 
-export function hitGem(g, amount, fromBall = false) {
+export function hitGem(g, amount, fromBall = false, ball = null) {
   if (g.dead) return;
+  const first = ball && !ball.hasHit && run.bonus.first > 0;
+  if (ball) {
+    ball.hasHit = true;
+    amount += ball.bounceDamage || 0;
+    if (first) amount *= 1 + run.bonus.first;
+  }
   if (g.bomb) {
     g.hp = 0;
     view.gemLayerDirty = true;
     session.fastNoHitMs = 0;
-    destroy(g);
+    destroy(g, ball);
     return;
   }
   amount = Math.round(modify('hitDamage', amount, g)); // e.g. GIANT SLAYER
@@ -78,13 +87,22 @@ export function hitGem(g, amount, fromBall = false) {
     amount *= 3;
     run.rings.push({ x: g.x, y: g.y, r: 5, life: 14, hit: true });
   }
+  g.maxHp ??= g.hp;
   g.hp -= amount;
+  const execute = fromBall && g.hp > 0 && g.hp < g.maxHp * run.bonus.execute;
+  if (execute) {
+    amount += g.hp;
+    g.hp = 0;
+    shardsAt(g.x, g.y, 1, 8);
+  }
+  if (first || execute)
+    run.rings.push({ x: g.x, y: g.y, r: 4, life: 16, hit: true, glow: '#ffffff' });
   view.gemLayerDirty = true;
   session.fastNoHitMs = 0;
   g.hitFlash = 10;
   if (fromBall) g.cd = 3;
   emit('hit', { gem: g, amount, fromBall });
-  if (g.hp <= 0) destroy(g);
+  if (g.hp <= 0) destroy(g, ball);
   else {
     window.COREBALL_AUDIO.playRejected();
     shardsAt(g.x, g.y, g.boss ? 5 : jewelTier(g), 3);
@@ -128,8 +146,8 @@ export function detonate(g) {
   window.COREBALL_AUDIO.playExplosion();
 }
 
-export function destroy(g) {
-  if (!awardDestroyed(g)) return;
+export function destroy(g, ball = null) {
+  if (!awardDestroyed(g, ball)) return;
   if (g.bomb) detonate(g);
   else window.COREBALL_AUDIO.playTierCrush(g.t);
 }
@@ -146,7 +164,7 @@ export function advanceExplosions() {
       if (Math.hypot(g.x - ring.x, g.y - ring.y) <= ring.r + gemRadius(g)) {
         ring.affected.add(g);
         if (ring.push) pushGemUp(g);
-        else hitGem(g, ring.damage ?? 24);
+        else hitGem(g, ring.damage ?? 24 * (1 + run.bonus.bombdmg));
       }
     }
   }

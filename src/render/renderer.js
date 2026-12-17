@@ -1,7 +1,7 @@
 /* COREBALL engine module (split from the former single-file engine). */
 import { run, session, view } from '../core/state.js';
 import { CEILING, W } from '../game/arena.js';
-import { jewelTier } from '../game/gems.js';
+import { gemRadius, jewelTier } from '../game/gems.js';
 import { canvas, ctx } from './canvas.js';
 import { bombAura, drawLivingGem, gemLayer, greyUses3D, rebuildGemLayer } from './gem-layer.js';
 import { drawBomb, drawGoldBoss, drawPushMark } from './gem-sprites.js';
@@ -9,7 +9,7 @@ import { image } from './images.js';
 import { renderLoot } from './loot.js';
 import { drawOrb, railTexture } from './sprites.js';
 import { drawProjectiles, drawSuperCrystal } from './super.js';
-import { shotDirection } from '../input/aim.js';
+import { aimLength, shotDirection } from '../input/aim.js';
 
 export const perfMode = new URLSearchParams(location.search).has('perf');
 
@@ -65,12 +65,72 @@ export function drawArenaAtmosphere(t) {
 
 view.greyRenderWasReady = null;
 
+function drawFrost(g, t) {
+  const radius = gemRadius(g);
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.globalCompositeOperation = 'screen';
+  ctx.shadowColor = '#36caff';
+  ctx.shadowBlur = 6 * view.DPR;
+  ctx.fillStyle = '#36caff45';
+  ctx.strokeStyle = '#adf4ff';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++)
+    ctx.lineTo(radius * Math.sin((i * Math.PI) / 3), radius * Math.cos((i * Math.PI) / 3));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#fff';
+  for (let i = 0; i < 3; i++) {
+    const reach = 2 + 1.5 * Math.sin(t * 0.009 + g.x + i * 2);
+    ctx.rotate((2 * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.moveTo(-reach, radius);
+    ctx.lineTo(reach, radius);
+    ctx.moveTo(0, radius - reach);
+    ctx.lineTo(0, radius + reach);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawWell(r) {
+  ctx.save();
+  ctx.translate(r.x, r.y);
+  ctx.globalAlpha = Math.min(1, r.life / 16);
+  ctx.rotate(-r.life * 0.14);
+  ctx.scale(1, 0.7);
+  const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 27);
+  core.addColorStop(0, '#090321');
+  core.addColorStop(0.6, '#361568');
+  core.addColorStop(1, '#b46bff00');
+  ctx.fillStyle = core;
+  ctx.fillRect(-27, -27, 54, 54);
+  ctx.globalCompositeOperation = 'screen';
+  ctx.shadowBlur = 9 * view.DPR;
+  ctx.shadowColor = '#b46bff';
+  for (let i = 0; i < 3; i++) {
+    ctx.rotate((2 * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.arc(5, 0, 16, 0, Math.PI);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#b46bff';
+    ctx.stroke();
+    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function render(t) {
   ctx.clearRect(0, 0, W, view.H);
   ctx.save();
   if (view.shake > 0.3)
     ctx.translate(Math.sin(t * 0.11) * view.shake, Math.cos(t * 0.14) * view.shake);
   drawArenaAtmosphere(t);
+  for (const r of run.rings) if (r.well) drawWell(r);
   const greySurface = window.COREBALL_GREY3D?.ready
     ? window.COREBALL_GREY3D.render(run.gems, t, W, view.H, canvas.width, canvas.height, CEILING)
     : null;
@@ -127,6 +187,7 @@ export function render(t) {
       if (g.pushBomb) drawPushMark(ctx, g.x, y);
       ctx.globalAlpha = 1;
     }
+    if (g.frozen) drawFrost(g, t);
     if (g.boss) {
       drawGoldBoss(g, t);
     } else if (g.hitFlash > 0) {
@@ -171,6 +232,30 @@ export function render(t) {
   }
   ctx.restore();
   for (const r of run.rings) {
+    if (r.well) continue;
+    if (r.glow) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = Math.min(1, r.life / 14);
+      ctx.shadowBlur = 10 * view.DPR;
+      ctx.shadowColor = ctx.strokeStyle = r.glow;
+      ctx.beginPath();
+      if (r.thorns) {
+        const height = 22 * Math.sin((Math.PI * r.life) / 24);
+        for (let x = 0; x < W; x += 15) {
+          ctx.moveTo(x, view.FLOOR);
+          ctx.lineTo(x + 9, view.FLOOR - height);
+          ctx.lineTo(x + 15, view.FLOOR);
+        }
+      } else ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
     if (!r.explosion) {
       ctx.globalAlpha = Math.min(1, r.life / (r.hit ? 10 : 18));
       ctx.strokeStyle = '#d1efff';
@@ -263,17 +348,40 @@ export function render(t) {
   drawProjectiles();
   for (const b of run.balls) {
     if (!b.live) continue;
-    for (let trail = 4; trail > 0; trail--) {
-      ctx.globalAlpha = 0.13 * (1 - trail / 5);
-      ctx.fillStyle = '#ffb697';
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const charge = Math.min(1, (b.bounceDamage || 0) / 3);
+    const length = 4 + Math.ceil(run.bonus.speed * 6);
+    for (let trail = length; trail > 0; trail--) {
+      ctx.globalAlpha = 0.13 * (1 - trail / (length + 1));
+      ctx.fillStyle = charge ? '#ffb342' : run.superLevels.homing ? '#b46bff' : '#ffb697';
       ctx.beginPath();
-      ctx.arc(b.x - b.vx * trail, b.y - b.vy * trail, run.size * (1 - trail / 6), 0, 7);
+      ctx.arc(b.x - b.vx * trail, b.y - b.vy * trail, run.size * (1 - trail / (length + 2)), 0, 7);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (run.superLevels.homing) {
+      ctx.shadowBlur = 8 * view.DPR;
+      ctx.shadowColor = ctx.fillStyle = '#b46bff';
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, run.size + 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (charge) {
+      ctx.shadowBlur = (5 + 10 * charge) * view.DPR;
+      ctx.shadowColor = ctx.strokeStyle = '#ffb342';
+      ctx.globalAlpha = 0.35 + 0.65 * charge;
+      ctx.lineWidth = 1 + 2 * charge;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, run.size + 1, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
     drawOrb(b.x, b.y, run.size, (b.pierceRemaining || 0) > 0);
   }
   if (!run.active) {
+    if (run.superLevels.twin) drawOrb(W - run.origin.x, run.origin.y, run.size);
     drawOrb(run.origin.x, run.origin.y, run.size);
     if (session.aim) {
       const { dx, dy } = shotDirection(session.aim);
@@ -282,7 +390,7 @@ export function render(t) {
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(run.origin.x, run.origin.y);
-      ctx.lineTo(run.origin.x + dx * 140, run.origin.y + dy * 140);
+      ctx.lineTo(run.origin.x + dx * aimLength(), run.origin.y + dy * aimLength());
       ctx.stroke();
       ctx.setLineDash([]);
     }

@@ -9,12 +9,19 @@
  * for the original three, the SVG `art` template from index.html.
  */
 import { on } from '../core/events.js';
-import { run } from '../core/state.js';
+import { chance } from '../core/rng.js';
+import { run, view } from '../core/state.js';
+import { CEILING, W } from './arena.js';
+import { freeGemPosition, findGemPosition } from './placement.js';
 
-/** Restore health (capped at 100) and show the floating "+N" text. */
+export function maxHp() {
+  return 100 + (run.bonus.maxhp ?? 0);
+}
+
+/** Restore health and show the floating "+N" text. */
 export function heal(amount) {
   const before = run.hp;
-  run.hp = Math.min(100, run.hp + amount);
+  run.hp = Math.min(maxHp(), run.hp + amount);
   const healed = run.hp - before;
   if (healed > 0)
     run.healingTexts.push({ x: run.origin.x, y: run.origin.y - 14, amount: healed, life: 72 });
@@ -29,7 +36,164 @@ export function sawPierces(level = perkLevel('saw')) {
 /** Per-run counters for perks (kills, hits, ...), kept in the save. */
 const state = (id) => (run.perkState[id] ||= {});
 
+function rotateVelocity(ball, angle) {
+  const { vx, vy } = ball;
+  ball.vx = vx * Math.cos(angle) - vy * Math.sin(angle);
+  ball.vy = vx * Math.sin(angle) + vy * Math.cos(angle);
+}
+
+function steerTowardNearest(ball, level) {
+  let nearest,
+    best = Infinity;
+  for (const g of run.gems) {
+    if (g.dead || ball.piercedContacts?.has(g)) continue;
+    const d = (g.x - ball.x) ** 2 + (g.y - ball.y) ** 2;
+    if (d < best) {
+      best = d;
+      nearest = g;
+    }
+  }
+  if (!nearest || !best) return;
+  const dx = nearest.x - ball.x,
+    dy = nearest.y - ball.y;
+  // Turn gently without changing speed or reversing after a reflection.
+  const forward = ball.vx * dx + ball.vy * dy;
+  if (forward <= 0) return;
+  const angle = Math.atan2(ball.vx * dy - ball.vy * dx, forward);
+  // Diminishing returns keep later picks useful while limiting the turn per tick.
+  const limit = (0.04 * level) / (level + 4);
+  rotateVelocity(ball, Math.max(-limit, Math.min(limit, angle)));
+}
+
+function settleFrozen(g) {
+  if (freeGemPosition(g.x, g.y, g, g)) return;
+  // A descending neighbour or rail may now occupy the frozen crystal's spot.
+  for (let offset = 2; offset < W; offset += 2) {
+    for (const x of [g.x - offset, g.x + offset]) {
+      if (freeGemPosition(x, g.y, g, g)) {
+        g.x = x;
+        return;
+      }
+    }
+  }
+  // On a packed row search upward, never toward the floor.
+  const pos = findGemPosition(CEILING, g.y, g);
+  if (pos) Object.assign(g, pos);
+}
+
 export const PERKS = {
+  splitter: {
+    name: 'SPLITTER',
+    icon: '🔱',
+    description: 'Ball kills can split a ball in two',
+    effect: (level) => Math.min(100, 10 * level) + '% chance · up to 30 live balls',
+    hooks: {
+      destroy({ ball }, level) {
+        if (!ball?.live || run.balls.filter((b) => b.live).length >= 30 || !chance(0.1 * level))
+          return;
+        const copy = { ...ball, piercedContacts: new Set(ball.piercedContacts) };
+        rotateVelocity(ball, -0.32);
+        rotateVelocity(copy, 0.32);
+        run.balls.push(copy);
+        run.rings.push({ x: ball.x, y: ball.y, r: 2, life: 13, hit: true, glow: '#36caff' });
+      },
+    },
+  },
+  homing: {
+    name: 'HOMING',
+    icon: '🎯',
+    description: 'Balls curve toward nearby crystals',
+    effect: (level) => 'Steering strength · ' + level,
+    hooks: {
+      ballTick({ ball }, level) {
+        steerTowardNearest(ball, level);
+      },
+    },
+  },
+  frost: {
+    name: 'FROST',
+    icon: '❄️',
+    description: 'Hit crystals skip their next descent',
+    effect: (level) => 'Freeze up to ' + 4 * level + ' crystals per wave',
+    modifiers: { descent: (distance, level, g) => (g.frozen ? 0 : distance) },
+    hooks: {
+      hit({ gem }, level) {
+        if (!run.active || gem.hp <= 0 || gem.frozen) return;
+        const s = state('frost');
+        if ((s.count || 0) >= 4 * level) return;
+        gem.frozen = true;
+        s.count = (s.count || 0) + 1;
+      },
+      descended() {
+        for (const g of run.gems)
+          if (g.frozen) {
+            settleFrozen(g);
+            delete g.frozen;
+          }
+        state('frost').count = 0;
+      },
+    },
+  },
+  well: {
+    name: 'GRAVITY WELL',
+    icon: '🌀',
+    description: 'Pulls crystals toward the upper board',
+    effect: (level) => 'Up to ' + 6 * level + ' px at launch',
+    hooks: {
+      shot(_, level) {
+        const x = W / 2,
+          y = CEILING + (view.FLOOR - CEILING) * 0.2;
+        run.rings.push({ x, y, r: 0, well: true, life: 42 });
+        for (const g of run.gems) {
+          if (g.dead) continue;
+          const dx = x - g.x,
+            dy = y - g.y,
+            d = Math.hypot(dx, dy);
+          for (let step = Math.min(d, 6 * level); step > 0; step -= 1) {
+            const nx = g.x + (dx * step) / d,
+              ny = g.y + (dy * step) / d;
+            if (!freeGemPosition(nx, ny, g, g)) continue;
+            g.x = nx;
+            g.y = ny;
+            break;
+          }
+        }
+        view.gemLayerDirty = true;
+      },
+    },
+  },
+  phoenix: {
+    name: 'PHOENIX',
+    icon: '🔥',
+    description: 'Survive lethal floor damage with 30 HP',
+    effect: (level) => {
+      const remaining = level - (run.perkState.phoenix?.used || 0);
+      return remaining + (remaining === 1 ? ' revive left' : ' revives left');
+    },
+    modifiers: {
+      survivingHp(hp, level, { shardsAt }) {
+        if (hp > 0) return hp;
+        const s = state('phoenix');
+        if ((s.used || 0) >= level) return hp;
+        s.used = (s.used || 0) + 1;
+        run.rings.push({ ...run.origin, r: 6, life: 34, glow: '#ffb342' });
+        shardsAt(run.origin.x, run.origin.y, 5, 20);
+        view.shake = Math.max(view.shake, 8);
+        return 30;
+      },
+    },
+  },
+  twin: {
+    name: 'TWIN CANNON',
+    icon: '🚀',
+    description: 'A mirrored cannon fires with you',
+    effect: (level) => '+' + level + (level === 1 ? ' ball per shot' : ' balls per shot'),
+    hooks: {
+      shot({ launch, dx, dy }, level) {
+        launch(W - run.origin.x, -dx, dy, level);
+      },
+    },
+  },
   guns: {
     name: 'SIDEGUNS',
     art: 'guns',

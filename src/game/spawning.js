@@ -99,6 +99,7 @@ export function addGems(n, lo, hi, emerging = false) {
         t,
         variant: ri(0, 4),
         hp: tiers[t],
+        maxHp: tiers[t],
         bomb: pushBomb || chance(0.007 * (1 + run.bonus.bombs)),
         pushBomb,
         dead: false,

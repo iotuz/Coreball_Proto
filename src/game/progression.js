@@ -12,7 +12,7 @@ import { emit } from '../core/events.js';
 import { random } from '../core/rng.js';
 import { run } from '../core/state.js';
 import { launchY } from './balls.js';
-import { PERKS, heal, sawPierces } from './perks.js';
+import { PERKS, heal, maxHp, sawPierces } from './perks.js';
 
 /** A boss appears on every BOSS_EVERY-th wave. */
 export const BOSS_EVERY = 10;
@@ -31,7 +31,26 @@ const PERK_LEVELS = [1, 1, 1, 2, 3];
 
 /** Default values for the stats level-up cards can raise (reset each run). */
 export function freshBonus() {
-  return { armor: 0, xp: 0, bombs: 0, crit: 0, descent: 0, blast: 0, luck: 0 };
+  return {
+    armor: 0,
+    xp: 0,
+    bombs: 0,
+    crit: 0,
+    descent: 0,
+    blast: 0,
+    luck: 0,
+    speed: 0,
+    maxhp: 0,
+    first: 0,
+    bounce: 0,
+    thorns: 0,
+    reroll: 0,
+    lucky: 0,
+    execute: 0,
+    bombdmg: 0,
+    aim: 0,
+    secondwind: 0,
+  };
 }
 
 /** XP needed to go from `level` to `level + 1`. */
@@ -47,6 +66,90 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
  * `available()` hides a card that would do nothing; `minRarity` raises low rolls.
  */
 export const UPGRADES = {
+  speed: {
+    name: 'BALL SPEED',
+    icon: '🚀',
+    amounts: [0.06, 0.12, 0.18, 0.24, 0.3],
+    available: () => run.bonus.speed < 0.8,
+    effect: (a) => `Balls fly ${pct(Math.min(a, 0.8 - run.bonus.speed))} faster`,
+    apply: (a) => (run.bonus.speed = Math.min(0.8, run.bonus.speed + a)),
+  },
+  maxhp: {
+    name: 'MAX HP',
+    icon: '💗',
+    amounts: [10, 20, 30, 40, 50],
+    effect: (a) => `+${a} max HP and heal ${a} HP`,
+    apply: (a) => {
+      run.bonus.maxhp += a;
+      heal(a);
+    },
+  },
+  first: {
+    name: 'FIRST STRIKE',
+    icon: '💥',
+    amounts: [1.5, 1.75, 2, 2.5, 3],
+    effect: (a) => `Each ball’s first hit deals ×${run.bonus.first + a} damage`,
+    apply: (a) => (run.bonus.first += a - 1),
+  },
+  bounce: {
+    name: 'RICOCHET',
+    icon: '↗️',
+    amounts: [0.25, 0.4, 0.5, 0.75, 1],
+    effect: (a) => `+${a} damage per wall bounce until the shot ends`,
+    apply: (a) => (run.bonus.bounce += a),
+  },
+  thorns: {
+    name: 'THORNS',
+    icon: '🌵',
+    amounts: [3, 6, 9, 12, 15],
+    effect: (a) => `Deal +${a} damage in the bottom fifth each wave`,
+    apply: (a) => (run.bonus.thorns += a),
+  },
+  reroll: {
+    name: 'REROLL',
+    icon: '🎲',
+    amounts: [1, 1, 2, 2, 3],
+    effect: (a) => `Reroll level cards ${a} ${a === 1 ? 'time' : 'times'}`,
+    apply: (a) => (run.bonus.reroll += a),
+  },
+  lucky: {
+    name: 'LUCKY SHOT',
+    icon: '🍀',
+    amounts: [0.03, 0.06, 0.09, 0.12, 0.15],
+    available: () => run.bonus.lucky < 0.4,
+    effect: (a) => `+${pct(Math.min(a, 0.4 - run.bonus.lucky))} chance to fire double balls`,
+    apply: (a) => (run.bonus.lucky = Math.min(0.4, run.bonus.lucky + a)),
+  },
+  execute: {
+    name: 'EXECUTIONER',
+    icon: '🪓',
+    amounts: [0.05, 0.08, 0.1, 0.15, 0.2],
+    available: () => run.bonus.execute < 0.4,
+    effect: (a) =>
+      `Ball hits finish crystals below ${pct(Math.min(0.4, run.bonus.execute + a))} HP`,
+    apply: (a) => (run.bonus.execute = Math.min(0.4, run.bonus.execute + a)),
+  },
+  bombdmg: {
+    name: 'BOMB POWER',
+    icon: '💣',
+    amounts: [0.2, 0.4, 0.6, 0.8, 1],
+    effect: (a) => `+${pct(a)} bomb damage`,
+    apply: (a) => (run.bonus.bombdmg += a),
+  },
+  aim: {
+    name: 'LONG SIGHT',
+    icon: '🔭',
+    amounts: [0.15, 0.25, 0.35, 0.45, 0.6],
+    effect: (a) => `+${pct(a)} aim line length`,
+    apply: (a) => (run.bonus.aim += a),
+  },
+  secondwind: {
+    name: 'SECOND WIND',
+    icon: '❤️‍🩹',
+    amounts: [10, 15, 20, 30, 40],
+    effect: (a) => `Heal ${a} HP after each boss kill`,
+    apply: (a) => (run.bonus.secondwind += a),
+  },
   damage: {
     name: 'DAMAGE',
     icon: '⚒',
@@ -75,7 +178,7 @@ export const UPGRADES = {
     name: 'HEAL',
     icon: '✚',
     amounts: [12, 20, 32, 48, 75],
-    available: () => run.hp < 100,
+    available: () => run.hp < maxHp(),
     effect: (a) => `Restore ${a} HP now`,
     apply: (a) => heal(a),
   },
@@ -159,6 +262,14 @@ export function offerUpgrades() {
     type,
     rarity: Math.max(UPGRADES[type].minRarity || 0, rollRarity()),
   }));
+}
+
+export function rerollUpgrades() {
+  if (run.ended || !run.levelOffer || !run.pendingLevels || !run.bonus.reroll) return false;
+  run.bonus.reroll--;
+  run.levelOffer = offerUpgrades();
+  emit('changed');
+  return true;
 }
 
 /** Three boss perk cards: [{ id, rarity }], always rare or better. */

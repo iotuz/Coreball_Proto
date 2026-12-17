@@ -115,6 +115,7 @@ export function resumeAfterUpdate() {
       cards(data.perkOffer) && data.perkOffer.every((c) => c.id in PERKS) ? data.perkOffer : null;
     run.levelOffer = cards(data.levelOffer) ? data.levelOffer : null;
     run.bonus = { ...freshBonus(), ...(data.bonus || {}) };
+    for (const g of run.gems) g.maxHp ??= g.hp;
     // Continue the same random sequence (older saves have no rng: keep the fresh seed).
     if (restoreRng(data.rng)) run.seed = data.rng.seed >>> 0;
     if (run.pendingPerks > 0 && !run.perkOffer) run.perkOffer = offerPerks();

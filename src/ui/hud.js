@@ -1,6 +1,7 @@
 /* COREBALL engine module (split from the former single-file engine). */
 import { on } from '../core/events.js';
 import { run, session } from '../core/state.js';
+import { maxHp } from '../game/perks.js';
 import { xpToNext } from '../game/progression.js';
 import { isBreatherWave } from '../game/spawning.js';
 import { $ } from './dom.js';
@@ -18,7 +19,7 @@ export function update() {
   textValue('gray3d', art?.ready ? '3D' : '2D');
   $('gray3d').disabled = !art?.available;
   $('gray3d').setAttribute('aria-pressed', String(!!art?.ready));
-  textValue('hp', run.hp);
+  textValue('hp', run.bonus.maxhp ? run.hp + '/' + maxHp() : run.hp);
   textValue('wave', run.wave);
   textValue('cleared', run.cleared);
   textValue('level', run.level);

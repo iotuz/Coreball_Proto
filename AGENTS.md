@@ -55,12 +55,14 @@ Progression (decided with the user; don't bring back a currency shop without ask
 - Destroyed crystals drop coins that fly to the level badge and become **XP** (`gainXp`). The top bar under
   HP / wave is the XP bar. Each level (`xpToNext`, rising cost) offers **3 random cards** from `UPGRADES`
   (damage, ball size, extra ball, heal, armor, XP boost, bomb luck, critical hits, slow descent, bigger
-  blasts, luck).
+  blasts, luck, ball speed, max HP, first strike, ricochet, thorns, reroll, lucky shot, executioner,
+  bomb power, long sight, second wind). Rerolls replace the three level cards without spending a pick.
 - Every card rolls a **rarity**: common (white) · uncommon (green) · rare (blue) · epic (purple) · legendary
   (gold). Weights are in `RARITIES`, and the effect strength comes from each card's `amounts[rarity]`.
   Card types differ, so the rarest card is often, but not always, the best pick. Luck shifts the odds up.
 - A **boss every 10 waves** (`BOSS_EVERY`). Defeating it offers 3 perk cards from `PERKS` (sideguns, saw
-  blades, regen, chain lightning, blast core, giant slayer, shield, vampire), always rare or better. Rarity
+  blades, regen, chain lightning, blast core, giant slayer, shield, vampire, splitter, homing,
+  frost, gravity well, phoenix, twin cannon), always rare or better. Rarity
   decides how many perk levels a pick adds (rare 1, epic 2, legendary 3). A new perk only needs an entry in
   `game/perks.js` with `name`, `description`, `effect(level)` and an emoji `icon` (or an SVG `art`
   template `perkart-<id>` in `index.html`). Counters a perk keeps go in `run.perkState[id]`. New level-up

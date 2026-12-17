@@ -1,6 +1,7 @@
 /* COREBALL engine module (split from the former single-file engine). */
 import { emit } from '../core/events.js';
 import { run, session, view } from '../core/state.js';
+import { chance } from '../core/rng.js';
 import { W } from '../game/arena.js';
 import { modify } from '../game/perks.js';
 import { unlockAudio } from '../audio/sfx.js';
@@ -69,31 +70,48 @@ canvas.addEventListener('pointerup', (e) => {
   if (!session.aim || run.active || run.ended || e.pointerId !== session.aim.pointerId) return;
   const p = aimPoint(coord(e)),
     { dx, dy } = shotDirection(p);
+  launchVolley(dx, dy);
+});
+
+export function aimLength() {
+  return 140 * (1 + run.bonus.aim);
+}
+
+export function launchVolley(dx, dy) {
+  const lucky = run.bonus.lucky > 0 && chance(run.bonus.lucky);
+  const count = run.extra * (lucky ? 2 : 1);
+
+  if (lucky) run.rings.push({ ...run.origin, r: 3, life: 20, glow: '#32e8a6' });
   run.balls = [];
-  for (let i = 0; i < run.extra; i++) {
+  launch(run.origin.x, dx, dy, count);
+  run.active = true;
+  run.shotFrames = 0;
+  session.fastForward = false;
+  session.fastNoHitMs = 0;
+  session.aim = null;
+  emit('shot', { balls: run.balls, dx, dy, launch });
+  update();
+}
+
+function launch(x, dx, dy, count) {
+  const speed = 5.6 * (1 + run.bonus.speed);
+  for (let i = 0; i < count; i++) {
     let a = Math.max(
       -Math.PI + MIN_SHOT_ANGLE,
-      Math.min(-MIN_SHOT_ANGLE, Math.atan2(dy, dx) + (i - (run.extra - 1) / 2) * 0.025),
+      Math.min(-MIN_SHOT_ANGLE, Math.atan2(dy, dx) + (i - (count - 1) / 2) * 0.025),
     );
     run.balls.push({
-      x: run.origin.x,
+      x,
       y: run.origin.y,
-      vx: Math.cos(a) * 5.6,
-      vy: Math.sin(a) * 5.6,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
       live: true,
       last: 0,
       pierceRemaining: modify('pierces', 0),
       piercedContacts: new Set(),
     });
   }
-  run.active = true;
-  run.shotFrames = 0;
-  session.fastForward = false;
-  session.fastNoHitMs = 0;
-  session.aim = null;
-  emit('shot', { balls: run.balls });
-  update();
-});
+}
 
 canvas.addEventListener('pointercancel', (e) => {
   if (session.aim && e.pointerId === session.aim.pointerId) session.aim = null;

@@ -275,6 +275,70 @@ const assert = require('node:assert/strict'),
       r.seededRuns = snapshot(1234) === snapshot(1234) && snapshot(1234) !== snapshot(999);
       reset(42);
       r.seedKept = seed === 42;
+      // V15 level cards
+      reset(123);
+      const takeCard = (type, i = 4) => UPGRADES[type].apply(UPGRADES[type].amounts[i]);
+      takeCard('maxhp');
+      r.maxHpCard = hp === 150 && !UPGRADES.heal.available() && healingTexts[0].amount === 50;
+      hp = 120;
+      takeCard('secondwind');
+      awardDestroyed({ x: 100, y: 100, t: 8, boss: true });
+      r.secondWindCard = hp === 150 && healingTexts.at(-1).amount === 30;
+      reset(123);
+      takeCard('reroll', 0);
+      gainXp(45);
+      const originalOffer = levelOffer;
+      document.querySelector('#reroll').click();
+      r.rerollCard =
+        shopOpen &&
+        pendingLevels === 1 &&
+        levelOffer !== originalOffer &&
+        levelOffer.length === 3 &&
+        document.querySelector('#reroll').hidden &&
+        !rerollUpgrades();
+      reset(123);
+      takeCard('aim');
+      r.longSightCard = aimLength() === 224;
+      for (let i = 0; i < 3; i++) {
+        takeCard('speed');
+        takeCard('lucky');
+      }
+      seedRng(7);
+      launchVolley(0, -1);
+      r.speedCard = bonus.speed === 0.8 && Math.abs(balls[0].vy + 10.08) < 0.01;
+      r.luckyCard = bonus.lucky === 0.4 && balls.length === 2;
+      reset(123);
+      takeCard('bounce');
+      takeCard('first');
+      rails = [];
+      gems = [];
+      launchVolley(-1, -0.1);
+      const striker = balls[0];
+      striker.x = 5;
+      physics();
+      r.bounceCard = striker.bounceDamage === 1;
+      const victim = { x: 120, y: 200, t: 2, hp: 20 };
+      hitGem(victim, 1, true, striker);
+      hitGem(victim, 1, true, striker);
+      r.firstCard = victim.hp === 12;
+      takeCard('execute');
+      hitGem(victim, 8, true);
+      r.executeCard = !victim.dead;
+      hitGem(victim, 1, true);
+      r.executeCard &&= victim.dead;
+      reset(123);
+      takeCard('bombdmg');
+      gems = [{ x: 100, y: 100, t: 1, hp: 50 }];
+      detonate(gems[0]);
+      advanceExplosions();
+      r.bombPowerCard = gems[0].hp === 2;
+      reset(123);
+      takeCard('thorns');
+      const low = { x: 100, y: FLOOR - 10, t: 0, hp: 15 },
+        high = { x: 120, y: 120, t: 0, hp: 15 };
+      gems = [low, high];
+      endShot();
+      r.thornsCard = low.dead && hp === 100 && high.hp === 15;
       // Perks act through hooks/modifiers.
       reset();
       superLevels.saw = 1;
@@ -339,6 +403,101 @@ const assert = require('node:assert/strict'),
       const blast = rings.find((ring) => ring.explosion);
       for (let i = 0; i < 40; i++) advanceExplosions();
       r.blastCore = !!blast && blast.damage === 10 && side.hp === 40 && anvil.hp === 494;
+      // V15 boss perks: each new perk can stack all three reward rarities.
+      reset(15);
+      const additions = ['splitter', 'homing', 'frost', 'well', 'phoenix', 'twin'];
+      const offered = new Set();
+      for (let i = 0; i < 100; i++) for (const card of offerPerks()) offered.add(card.id);
+      r.perkPool = additions.every((id) => offered.has(id));
+      for (const id of additions) {
+        for (const rarity of [2, 3, 4]) {
+          pendingPerks = 1;
+          perkOffer = [{ id, rarity }];
+          choosePerk(id);
+        }
+        r.perkPool &&= superLevels[id] === 6;
+      }
+      reset(15);
+      superLevels.splitter = 1;
+      superLevels.saw = 1;
+      rails = [];
+      gems = [{ x: 180, y: 200, t: 0, hp: 1 }];
+      launchVolley(0, -1);
+      balls[0].y = 210;
+      seedRng(7);
+      physics();
+      r.splitterPerk =
+        balls.length === 2 &&
+        balls[0].vx * balls[1].vx < 0 &&
+        balls.every((b) => b.pierceRemaining === 2 && b.hasHit) &&
+        balls[0].piercedContacts !== balls[1].piercedContacts;
+      balls[0].live = false;
+      physics();
+      r.splitterPerk &&= active;
+      superLevels.splitter = 10;
+      for (let i = 0; i < 35; i++) hitGem({ x: 10, y: 110, t: 0, hp: 1 }, 1, true, balls[1]);
+      r.splitterPerk &&= balls.filter((b) => b.live).length === 30;
+      reset(15);
+      superLevels.homing = 2;
+      gems = [
+        { x: 80, y: 100 },
+        { x: 220, y: 170 },
+      ];
+      rails = [];
+      launchVolley(0, -1);
+      balls[0].y = 250;
+      physics();
+      r.homingPerk = balls[0].vx > 0 && Math.abs(Math.hypot(balls[0].vx, balls[0].vy) - 5.6) < 1e-8;
+      reset(15);
+      superLevels.frost = 1;
+      rails = [{ x: 50, y: 165, len: 45, angle: 0 }];
+      const row = Array.from({ length: 5 }, (_, i) => ({ x: 50 + i * 55, y: 200, t: 2, hp: 5 }));
+      gems = [...row, { x: 160, y: 170, t: 0, hp: 1 }];
+      launchVolley(0, -1);
+      for (const g of row) hitGem(g, 1, true);
+      r.frostPerk = row.filter((g) => g.frozen).length === 4;
+      endShot();
+      r.frostPerk &&=
+        row[4].y === 220 &&
+        row.slice(0, 4).every((g) => g.y === 200 && !g.frozen && freeGemPosition(g.x, g.y, g, g)) &&
+        perkState.frost.count === 0;
+      reset(15);
+      superLevels.well = 2;
+      rails = [{ x: 180, y: 250, len: 60, angle: 0 }];
+      gems = [
+        { x: 180, y: 275 },
+        { x: 180, y: 305 },
+        { x: 30, y: 320 },
+      ];
+      launchVolley(0, -1);
+      r.wellPerk =
+        gems.every((g) => freeGemPosition(g.x, g.y, g, g)) &&
+        gems[0].y === 270 &&
+        Math.abs(Math.hypot(gems[2].x - 30, gems[2].y - 320) - 12) < 1e-8;
+      reset(15);
+      superLevels.phoenix = 2;
+      r.phoenixPerk = true;
+      for (let i = 1; i <= 3; i++) {
+        gems = [{ x: 100, y: FLOOR, t: 1, hp: 150 }];
+        endShot();
+        r.phoenixPerk &&=
+          i <= 2
+            ? hp === 30 && !ended && perkState.phoenix.used === i && shake > 0
+            : hp === 0 && ended;
+      }
+      reset(15);
+      superLevels.twin = 2;
+      origin.x = 80;
+      gems = [];
+      rails = [];
+      launchVolley(0.6, -0.8);
+      r.twinPerk = balls.length === 3 && balls.slice(1).every((b) => b.x === 280 && b.vx < 0);
+      balls[0].live = false;
+      physics();
+      r.twinPerk &&= active;
+      for (const b of balls) b.live = false;
+      physics();
+      r.twinPerk &&= !active && wave === 2;
       // Picks pop up at once, pause the game and can't be closed; level-ups come first.
       reset();
       gems = [];

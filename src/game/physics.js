@@ -29,14 +29,17 @@ export function physics() {
       b.x += b.vx * 0.5;
       b.y += b.vy * 0.5;
       if (b.x < ballRadius) {
+        b.bounceDamage = (b.bounceDamage || 0) + run.bonus.bounce;
         b.x = ballRadius;
         b.vx = Math.abs(b.vx);
       }
       if (b.x > W - ballRadius) {
+        b.bounceDamage = (b.bounceDamage || 0) + run.bonus.bounce;
         b.x = W - ballRadius;
         b.vx = -Math.abs(b.vx);
       }
       if (b.y < CEILING + ballRadius) {
+        b.bounceDamage = (b.bounceDamage || 0) + run.bonus.bounce;
         b.y = CEILING + ballRadius;
         b.vy = Math.abs(b.vy);
       }
@@ -79,12 +82,12 @@ export function physics() {
           dist2 = dx * dx + dy * dy;
         if (dist2 > (ballRadius + (g.boss ? gemRadius(g) - 3 : g.super ? 12 : 6.2)) ** 2) continue;
         const piercing = perkLevel('saw') > 0 && (b.pierceRemaining || 0) > 0;
-        hitGem(g, run.damage, true);
         if (piercing) {
           b.pierceRemaining--;
           b.piercedContacts.add(g);
-          continue;
         }
+        hitGem(g, run.damage, true, b);
+        if (piercing) continue;
         if (!g.dead) {
           let dist = Math.sqrt(dist2) || 1,
             nx = dx / dist,

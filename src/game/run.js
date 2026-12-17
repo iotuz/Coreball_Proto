@@ -4,6 +4,7 @@ import { rand, randomSeed, seedRng } from '../core/rng.js';
 import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { launchY } from './balls.js';
+import { hitGem, shardsAt } from './combat.js';
 import { gemRadius } from './gems.js';
 import { freshPerkLevels, modify } from './perks.js';
 import { distanceToRail, railAboveLaunchZone, railOnBoard } from './placement.js';
@@ -28,6 +29,7 @@ export function reset(seed) {
   session.fastForward = false;
   session.fastNoHitMs = 0;
   run.spawnFramesRemaining = 0;
+  run.thornsApplied = false;
   run.hp = 100;
   run.wave = 1;
   run.cleared = 0;
@@ -78,6 +80,22 @@ export function finishGame() {
 
 export function endShot() {
   if (run.ended) return;
+  if (run.bonus.thorns && !run.thornsApplied) {
+    run.thornsApplied = true;
+    const bottom = view.FLOOR - (view.FLOOR - CEILING) * 0.2;
+    const targets = run.gems.filter((g) => !g.dead && g.y >= bottom);
+    if (targets.length) run.rings.push({ thorns: true, life: 24, r: 0, glow: '#36caff' });
+    for (const g of targets) hitGem(g, run.bonus.thorns);
+    // Let chained explosions and mandatory picks resolve before descent.
+    if (session.shopOpen || run.rings.some((r) => r.explosion)) {
+      run.active = true;
+      run.balls = [];
+      run.projectiles = [];
+      session.fastForward = false;
+      return;
+    }
+  }
+  run.thornsApplied = false;
   run.projectiles = [];
   view.gemLayerDirty = true;
   run.active = false;
@@ -88,7 +106,7 @@ export function endShot() {
   run.wave++;
   let lost = 0;
   for (const g of run.gems) {
-    g.y += crystalDescent(g);
+    g.y += modify('descent', crystalDescent(g), g);
     if (g.y + gemRadius(g) >= view.FLOOR) {
       lost += Math.max(0, g.hp);
       g.dead = true;
@@ -117,9 +135,10 @@ export function endShot() {
       }
     }
   }
+  emit('descended');
   resolveRailOverlaps();
   const afterDamage = Math.max(0, run.hp - lost);
-  run.hp = afterDamage;
+  run.hp = modify('survivingHp', afterDamage, { shardsAt });
   if (run.hp <= 0) {
     finishGame();
     emit('changed');
