@@ -1413,3 +1413,34 @@ button {
 #perkcards .card .card-icon {
   grid-row: span 4;
 }
+
+#synergy,
+.synergy-tag {
+  color: #ffb342;
+  border: 1px solid #ffb34299;
+  background: #21182c;
+  text-shadow: 0 0 8px #ffb34288;
+  animation: legendary-glow 1.6s ease-in-out infinite;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#synergy {
+  position: fixed;
+  z-index: 19;
+  top: calc(env(safe-area-inset-top, 0px) + 32px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  padding: 10px 15px;
+  font-size: clamp(11px, 3.5vw, 15px);
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.synergy-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 3px;
+  border-radius: 5px;
+  font-size: 8px;
+  letter-spacing: 0.3px;
+}

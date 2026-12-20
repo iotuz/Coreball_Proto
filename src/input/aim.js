@@ -94,7 +94,7 @@ export function launchVolley(dx, dy) {
 }
 
 function launch(x, dx, dy, count) {
-  const speed = 5.6 * (1 + run.bonus.speed);
+  const speed = 5.6; // the 4× button in the corner is the only speed-up
   for (let i = 0; i < count; i++) {
     let a = Math.max(
       -Math.PI + MIN_SHOT_ANGLE,

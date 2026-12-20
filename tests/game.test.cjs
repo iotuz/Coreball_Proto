@@ -299,13 +299,11 @@ const assert = require('node:assert/strict'),
       reset(123);
       takeCard('aim');
       r.longSightCard = aimLength() === 224;
-      for (let i = 0; i < 3; i++) {
-        takeCard('speed');
-        takeCard('lucky');
-      }
+      for (let i = 0; i < 3; i++) takeCard('lucky');
       seedRng(7);
       launchVolley(0, -1);
-      r.speedCard = bonus.speed === 0.8 && Math.abs(balls[0].vy + 10.08) < 0.01;
+      // Ball speed is not a card (the 4× button covers it): balls always launch at 5.6.
+      r.noSpeedCard = !('speed' in UPGRADES) && Math.abs(balls[0].vy + 5.6) < 0.01;
       r.luckyCard = bonus.lucky === 0.4 && balls.length === 2;
       reset(123);
       takeCard('bounce');
@@ -498,6 +496,102 @@ const assert = require('node:assert/strict'),
       for (const b of balls) b.live = false;
       physics();
       r.twinPerk &&= !active && wave === 2;
+      // Synergies unlock in either order and never repeat on a stacked pick.
+      function offerOne(id) {
+        const levelCard = id === 'blast';
+        if (levelCard) {
+          pendingLevels = 1;
+          levelOffer = [{ type: id, rarity: 2 }];
+        } else {
+          pendingPerks = 1;
+          perkOffer = [{ id, rarity: 2 }];
+        }
+        promptChoice();
+        const hint = document.querySelector(
+          levelCard ? '#levelcards .synergy-tag' : '#perkcards .synergy-tag',
+        );
+        if (levelCard) chooseUpgrade(0);
+        else choosePerk(id);
+        return !!hint;
+      }
+      r.synergyOffers = SYNERGIES.length === 5;
+      for (const pair of SYNERGIES)
+        for (const [a, b] of [pair.needs, [...pair.needs].reverse()]) {
+          reset(15);
+          const unlocks = [];
+          const unsubscribe = on('synergy', (s) => unlocks.push(s.id));
+          const firstHint = offerOne(a),
+            nextHint = offerOne(b),
+            againHint = offerOne(b);
+          const banner = document.querySelector('#synergy');
+          r.synergyOffers &&=
+            !firstHint &&
+            nextHint &&
+            !againHint &&
+            unlocks.length === 1 &&
+            unlocks[0] === pair.id &&
+            !banner.hidden &&
+            banner.textContent === 'SYNERGY: ' + pair.name;
+          unsubscribe();
+        }
+      reset(15);
+      superLevels.saw = superLevels.chain = 1;
+      rails = [];
+      gems = [
+        { x: 180, y: 200, t: 2, hp: 3 },
+        { x: 235, y: 200, t: 3, hp: 5 },
+      ];
+      launchVolley(0, -1);
+      perkState.chain.left = 0;
+      balls[0].y = 210;
+      physics();
+      r.stormSaw = projectiles.length === 1 && projectiles[0].storm;
+      for (let i = 0; i < 8; i++) advanceProjectiles();
+      r.stormSaw &&= gems[0].hp === 2 && gems[1].hp === 1;
+      for (const enabled of [false, true]) {
+        reset(15);
+        superLevels.core = 1;
+        if (enabled) UPGRADES.blast.apply(0.1);
+        gems = [
+          { x: 100, y: 180, t: 1, hp: 100 },
+          { x: 118, y: 180, t: 0, hp: 1, bomb: true },
+        ];
+        for (let i = 0; i < 6; i++) hitGem(gems[0], 1, true);
+        for (let i = 0; i < 6; i++) advanceExplosions();
+        r.chainReaction =
+          (r.chainReaction ?? true) &&
+          !!gems[1].dead === enabled &&
+          rings.filter((v) => v.explosion).length === (enabled ? 2 : 1);
+      }
+      reset(15);
+      superLevels.vampire = superLevels.shield = 1;
+      hp = 98;
+      heal(5);
+      heal(2);
+      r.bloodShield = hp === 100 && perkState.bloodShield.stored === 5;
+      for (let i = 0; i < 2; i++) {
+        gems = [{ x: 100, y: FLOOR, t: 1, hp: 12 }];
+        endShot();
+        r.bloodShield &&= hp === (i === 0 ? 99 : 93) && perkState.bloodShield.stored === 0;
+      }
+      reset(15);
+      superLevels.guns = superLevels.homing = 1;
+      gems = [{ x: 260, y: 225, t: 0, hp: 1 }];
+      emit('ballTick', { ball: { x: 180, y: 200, vx: 0, vy: -5, gunFrames: 59 } });
+      projectiles.push({ x: 180, y: 200, vx: 9, vy: 0, bolt: true, life: 30 });
+      advanceProjectiles();
+      r.smartRounds =
+        projectiles[0].vy > 0 &&
+        Math.abs(Math.hypot(projectiles[0].vx, projectiles[0].vy) - 7) < 1e-8 &&
+        projectiles[4].vy === 0;
+      reset(15);
+      active = true;
+      superLevels.slayer = superLevels.frost = 1;
+      const icy = { x: 100, y: 100, t: 3, hp: 100 };
+      hitGem(icy, 20, true);
+      r.shatter = icy.hp === 78 && icy.frozen;
+      hitGem(icy, 20, true);
+      r.shatter &&= icy.hp === 45;
       // Picks pop up at once, pause the game and can't be closed; level-ups come first.
       reset();
       gems = [];

@@ -9,11 +9,11 @@ export function bossHealth(level) {
   return [50, 75, 100, 150, 200][level] ?? 200 + (level - 4) * 50;
 }
 
+/** Colour tier from current HP, measured against the HP scale the crystal spawned with. */
 export function jewelTier(g) {
-  return Math.max(
-    0,
-    tiers.findIndex((h) => g.hp <= h),
-  );
+  const scale = g.scale || 1;
+  const tier = tiers.findIndex((h) => g.hp <= h * scale);
+  return tier < 0 ? tiers.length - 1 : tier;
 }
 
 export function reward(t) {

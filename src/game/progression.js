@@ -12,7 +12,7 @@ import { emit } from '../core/events.js';
 import { random } from '../core/rng.js';
 import { run } from '../core/state.js';
 import { launchY } from './balls.js';
-import { PERKS, heal, maxHp, sawPierces } from './perks.js';
+import { PERKS, completingSynergy, heal, maxHp, sawPierces } from './perks.js';
 
 /** A boss appears on every BOSS_EVERY-th wave. */
 export const BOSS_EVERY = 10;
@@ -39,7 +39,6 @@ export function freshBonus() {
     descent: 0,
     blast: 0,
     luck: 0,
-    speed: 0,
     maxhp: 0,
     first: 0,
     bounce: 0,
@@ -66,14 +65,6 @@ const fmt = (n) => String(Math.round(n * 10) / 10);
  * `available()` hides a card that would do nothing; `minRarity` raises low rolls.
  */
 export const UPGRADES = {
-  speed: {
-    name: 'BALL SPEED',
-    icon: '🚀',
-    amounts: [0.06, 0.12, 0.18, 0.24, 0.3],
-    available: () => run.bonus.speed < 0.8,
-    effect: (a) => `Balls fly ${pct(Math.min(a, 0.8 - run.bonus.speed))} faster`,
-    apply: (a) => (run.bonus.speed = Math.min(0.8, run.bonus.speed + a)),
-  },
   maxhp: {
     name: 'MAX HP',
     icon: '💗',
@@ -300,10 +291,12 @@ export function chooseUpgrade(index) {
   const card = run.levelOffer?.[index];
   if (!card || run.pendingLevels < 1 || run.ended) return false;
   const upgrade = UPGRADES[card.type];
+  const synergy = completingSynergy(card.type);
   upgrade.apply(upgrade.amounts[card.rarity]);
   run.pendingLevels--;
   run.levelOffer = run.pendingLevels > 0 ? offerUpgrades() : null;
   if (!run.active) run.origin.y = launchY();
+  if (synergy) emit('synergy', synergy);
   emit('upgradeChosen', { type: card.type, rarity: card.rarity });
   emit('changed');
   return true;
@@ -320,6 +313,7 @@ export function grantPerkPick() {
 export function choosePerk(id) {
   const card = run.perkOffer?.find((c) => c.id === id);
   if (!card || run.pendingPerks < 1 || run.ended) return false;
+  const synergy = completingSynergy(id);
   const oldSaw = run.superLevels.saw;
   run.superLevels[id] = (run.superLevels[id] || 0) + perkLevelsFor(card);
   // A saw picked mid-shot sharpens the balls already in flight.
@@ -331,6 +325,7 @@ export function choosePerk(id) {
   if (!run.active) run.origin.y = launchY();
   run.pendingPerks--;
   run.perkOffer = run.pendingPerks > 0 ? offerPerks() : null;
+  if (synergy) emit('synergy', synergy);
   emit('perkChosen', { id, rarity: card.rarity });
   emit('changed');
   return true;

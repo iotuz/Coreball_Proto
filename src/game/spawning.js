@@ -3,6 +3,7 @@ import { chance, rand, random, ri } from '../core/rng.js';
 import { run, view } from '../core/state.js';
 import { CEILING, W } from './arena.js';
 import { tiers } from './config.js';
+import { crystalScale, scaledHp } from './difficulty.js';
 import { bossHealth, gemRadius } from './gems.js';
 import {
   clearOfRails,
@@ -85,6 +86,7 @@ export function crystalDescent(g) {
 
 export function addGems(n, lo, hi, emerging = false) {
   const opening = run.wave === 1;
+  const scale = crystalScale(); // tougher every wave and as the build grows (game/difficulty.js)
   let added = 0;
   for (let i = 0; i < n; i++) {
     const intro = run.wave === 70 ? 8 : run.wave === 80 ? 9 : -1,
@@ -98,8 +100,9 @@ export function addGems(n, lo, hi, emerging = false) {
       g = {
         t,
         variant: ri(0, 4),
-        hp: tiers[t],
-        maxHp: tiers[t],
+        hp: scaledHp(tiers[t], scale),
+        maxHp: scaledHp(tiers[t], scale),
+        scale,
         bomb: pushBomb || chance(0.007 * (1 + run.bonus.bombs)),
         pushBomb,
         dead: false,
@@ -199,8 +202,19 @@ export function resolveRailOverlaps() {
 
 export function spawnBoss() {
   const bossLevel = Math.max(0, Math.floor(run.wave / BOSS_EVERY) - 1),
-    maxHp = bossHealth(bossLevel);
-  const g = { t: 8, hp: maxHp, maxHp, bossLevel, bomb: false, dead: false, cd: 0, boss: true };
+    scale = crystalScale(),
+    maxHp = scaledHp(bossHealth(bossLevel), scale);
+  const g = {
+    t: 8,
+    hp: maxHp,
+    maxHp,
+    scale,
+    bossLevel,
+    bomb: false,
+    dead: false,
+    cd: 0,
+    boss: true,
+  };
   let pos = null;
   for (let y = CEILING + gemRadius(g) + 3; y <= CEILING + 120 && !pos; y += 6) {
     for (let offset = 0; offset <= 150 && !pos; offset += 10) {

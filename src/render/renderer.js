@@ -250,6 +250,13 @@ export function render(t) {
       } else ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
       ctx.lineWidth = 4;
       ctx.stroke();
+      if (r.accent) {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r * 0.72, 0, Math.PI * 2);
+        ctx.strokeStyle = ctx.shadowColor = r.accent;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
       ctx.stroke();
@@ -351,7 +358,7 @@ export function render(t) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     const charge = Math.min(1, (b.bounceDamage || 0) / 3);
-    const length = 4 + Math.ceil(run.bonus.speed * 6);
+    const length = 4;
     for (let trail = length; trail > 0; trail--) {
       ctx.globalAlpha = 0.13 * (1 - trail / (length + 1));
       ctx.fillStyle = charge ? '#ffb342' : run.superLevels.homing ? '#b46bff' : '#ffb697';

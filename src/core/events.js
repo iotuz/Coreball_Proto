@@ -5,7 +5,12 @@
  *   runEnd   {}                the run is over (game over screen)
  *   shot     {balls, dx, dy, launch}           balls were launched
  *   ballTick {ball}            once per live ball per physics tick, before it moves
- *   hit      {gem, amount, fromBall}  a crystal took damage (and survived or not)
+ *   pierce   {gem, ball}      saw pierced a crystal
+ *   projectileTick {projectile} before each projectile moves
+ *   overheal {amount}         healing beyond the HP cap
+ *   bombIgnited {gem}         a core blast triggered a bomb
+ *   synergy {id, name, needs, description} a pick completed a pair
+ *   hit      {gem, amount, fromBall, wasFrozen}  a crystal took damage (and survived or not)
  *   destroy  {gem, points, ball}     a crystal was destroyed and its reward granted
  *   descended {}              crystals and rails moved, before overlap resolution
  *   waveEnd  {wave, lost}      crystals descended and damage was taken; run continues

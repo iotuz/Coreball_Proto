@@ -1,4 +1,5 @@
 /* COREBALL engine module (split from the former single-file engine). */
+import { emit } from '../core/events.js';
 import { run, view } from '../core/state.js';
 import { CEILING, W } from './arena.js';
 import { hitGem } from './combat.js';
@@ -11,6 +12,7 @@ export function powerColor(level) {
 
 export function advanceProjectiles() {
   for (const p of run.projectiles) {
+    emit('projectileTick', { projectile: p });
     p.x += p.vx;
     p.y += p.vy;
     p.life--;
@@ -19,7 +21,7 @@ export function advanceProjectiles() {
       continue;
     }
     for (const g of run.gems) {
-      if (g.dead) continue;
+      if (g.dead || g === p.source) continue;
       if (Math.hypot(p.x - g.x, p.y - g.y) < gemRadius(g) + 4) {
         hitGem(g, p.damage);
         p.life = 0;

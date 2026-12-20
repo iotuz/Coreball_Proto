@@ -87,7 +87,10 @@ export function physics() {
           b.piercedContacts.add(g);
         }
         hitGem(g, run.damage, true, b);
-        if (piercing) continue;
+        if (piercing) {
+          emit('pierce', { gem: g, ball: b });
+          continue;
+        }
         if (!g.dead) {
           let dist = Math.sqrt(dist2) || 1,
             nx = dx / dist,

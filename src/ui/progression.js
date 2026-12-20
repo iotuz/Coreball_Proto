@@ -3,7 +3,7 @@
  * Several picks waiting are shown one after another, level-ups first. */
 import { on } from '../core/events.js';
 import { run, session, view } from '../core/state.js';
-import { PERKS } from '../game/perks.js';
+import { PERKS, completingSynergy } from '../game/perks.js';
 import {
   RARITIES,
   UPGRADES,
@@ -28,7 +28,11 @@ function wantedScreen() {
 /** Show the screen for the next pick (or none), pausing the game while one is up. */
 export function promptChoice() {
   const wanted = wantedScreen();
-  if (wanted === 'shop') renderLevelCards();
+  if (wanted === 'shop') {
+    // A Bigger Blasts pick can change the hints on an already rolled boss offer.
+    shownPerkOffer = undefined;
+    renderLevelCards();
+  }
   if (wanted === 'supershop') renderPerkCards();
   for (const id of ['shop', 'supershop']) {
     const show = id === wanted;
@@ -43,7 +47,30 @@ export function promptChoice() {
 for (const type of ['levelUp', 'perkEarned', 'changed', 'runStart', 'runEnd'])
   on(type, promptChoice);
 
-function card(rarity, parts) {
+const banners = [];
+let bannerTimer;
+function showNextBanner() {
+  if (session.shopOpen || bannerTimer || !banners.length) return;
+  const banner = $('synergy');
+  banner.textContent = 'SYNERGY: ' + banners.shift();
+  banner.hidden = false;
+  bannerTimer = setTimeout(() => {
+    banner.hidden = true;
+    bannerTimer = null;
+    showNextBanner();
+  }, 2000);
+}
+on('synergy', ({ name }) => banners.push(name));
+on('changed', showNextBanner);
+for (const event of ['runStart', 'runEnd'])
+  on(event, () => {
+    clearTimeout(bannerTimer);
+    bannerTimer = null;
+    banners.length = 0;
+    $('synergy').hidden = true;
+  });
+
+function card(rarity, parts, id) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'card rarity-' + RARITIES[rarity].id;
@@ -53,6 +80,14 @@ function card(rarity, parts) {
     if (typeof content === 'string') span.textContent = content;
     else span.append(content);
     button.append(span);
+  }
+  const synergy = completingSynergy(id);
+  if (synergy) {
+    const tag = document.createElement('span');
+    tag.className = 'synergy-tag';
+    tag.textContent = '⚡ SYNERGY';
+    tag.title = synergy.name + ' · ' + synergy.description;
+    button.querySelector('.card-rarity').append(tag);
   }
   return button;
 }
@@ -68,12 +103,16 @@ function renderLevelCards() {
   shownLevelOffer = run.levelOffer;
   const cards = (run.levelOffer || []).map((offer, index) => {
     const upgrade = UPGRADES[offer.type];
-    const button = card(offer.rarity, [
-      ['card-icon', upgrade.icon],
-      ['card-rarity', RARITIES[offer.rarity].name],
-      ['card-name', upgrade.name],
-      ['card-effect', describeUpgrade(offer)],
-    ]);
+    const button = card(
+      offer.rarity,
+      [
+        ['card-icon', upgrade.icon],
+        ['card-rarity', RARITIES[offer.rarity].name],
+        ['card-name', upgrade.name],
+        ['card-effect', describeUpgrade(offer)],
+      ],
+      offer.type,
+    );
     button.onclick = () => {
       unlockAudio();
       if (!chooseUpgrade(index)) return;
@@ -98,13 +137,17 @@ function renderPerkCards() {
     const perk = PERKS[offer.id];
     const now = run.superLevels[offer.id] || 0;
     const next = now + perkLevelsFor(offer);
-    const button = card(offer.rarity, [
-      ['card-icon', perkIcon(perk)],
-      ['card-rarity', RARITIES[offer.rarity].name + ' · LV ' + now + ' → ' + next],
-      ['card-name', perk.name],
-      ['card-effect', perk.effect(next)],
-      ['card-note', perk.description],
-    ]);
+    const button = card(
+      offer.rarity,
+      [
+        ['card-icon', perkIcon(perk)],
+        ['card-rarity', RARITIES[offer.rarity].name + ' · LV ' + now + ' → ' + next],
+        ['card-name', perk.name],
+        ['card-effect', perk.effect(next)],
+        ['card-note', perk.description],
+      ],
+      offer.id,
+    );
     button.onclick = () => {
       unlockAudio();
       if (!choosePerk(offer.id)) return;

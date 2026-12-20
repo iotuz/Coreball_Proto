@@ -12,6 +12,7 @@ import * as m6 from '../game/arena.js';
 import * as m7 from '../game/balls.js';
 import * as m8 from '../game/combat.js';
 import * as m9 from '../game/config.js';
+import * as mdiff from '../game/difficulty.js';
 import * as m10 from '../game/effects.js';
 import * as m11 from '../game/gems.js';
 import * as m12 from '../game/perks.js';
@@ -47,6 +48,7 @@ for (const mod of [
   m7,
   m8,
   m9,
+  mdiff,
   m10,
   m11,
   m12,

@@ -55,8 +55,14 @@ Progression (decided with the user; don't bring back a currency shop without ask
 - Destroyed crystals drop coins that fly to the level badge and become **XP** (`gainXp`). The top bar under
   HP / wave is the XP bar. Each level (`xpToNext`, rising cost) offers **3 random cards** from `UPGRADES`
   (damage, ball size, extra ball, heal, armor, XP boost, bomb luck, critical hits, slow descent, bigger
-  blasts, luck, ball speed, max HP, first strike, ricochet, thorns, reroll, lucky shot, executioner,
+  blasts, luck, max HP, first strike, ricochet, thorns, reroll, lucky shot, executioner,
   bomb power, long sight, second wind). Rerolls replace the three level cards without spending a pick.
+- **Difficulty** lives in `game/difficulty.js`. New crystals (and bosses) get HP = base tier HP ×
+  `crystalScale()`: `waveScale()` compounds every wave (`WAVE_GROWTH`), and `buildPower()` estimates how
+  hard the build hits, of which HP follows `POWER_SHARE`. Upgrades always pay off, but the board can't
+  collapse. Damage not dealt by the ball itself (bombs, perk projectiles, blasts, thorns) is multiplied by
+  `waveScale()`. A new card or perk that adds damage must be counted in `buildPower()`.
+- There is deliberately **no ball speed card**: the 4× button already speeds shots up.
 - Every card rolls a **rarity**: common (white) · uncommon (green) · rare (blue) · epic (purple) · legendary
   (gold). Weights are in `RARITIES`, and the effect strength comes from each card's `amounts[rarity]`.
   Card types differ, so the rarest card is often, but not always, the best pick. Luck shifts the odds up.
@@ -67,6 +73,9 @@ Progression (decided with the user; don't bring back a currency shop without ask
   `game/perks.js` with `name`, `description`, `effect(level)` and an emoji `icon` (or an SVG `art`
   template `perkart-<id>` in `index.html`). Counters a perk keeps go in `run.perkState[id]`. New level-up
   cards only need an entry in `UPGRADES`, and their effect goes into the rules via `run.bonus`.
+- Synergies in `game/perks.js` activate automatically. Saw + chain gives Storm Saw, core + Bigger Blasts
+  gives Chain Reaction, vampire + shield gives Blood Shield, guns + homing gives Smart Rounds, and
+  slayer + frost gives Shatter. The pick that completes a pair displays a gold hint.
 - Both choice screens pop up **the moment** a pick is earned, even mid-shot, and pause the game
   (`session.shopOpen`) until a card is chosen. There is no close button. Several pending picks come one after
   another, level-ups first, then boss perks (`promptChoice` in `ui/progression.js`).
@@ -87,7 +96,7 @@ Rules of the road:
 
 ## Shipping
 
-- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.2</title>` and the `.sub`
+- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.4</title>` and the `.sub`
   line). Installed copies compare that title with the live one and reload between shots when it is newer,
   so **bump it for every release**.
 - `sw.js` is network-first (always fresh online, cached for offline). It needs no edits for normal releases

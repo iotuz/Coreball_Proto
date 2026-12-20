@@ -9,7 +9,7 @@ export function drawProjectiles() {
   ctx.lineCap = 'round';
   ctx.globalCompositeOperation = 'screen';
   for (const p of run.projectiles) {
-    const color = powerColor(p.damage);
+    const color = p.storm ? '#36caff' : p.smart ? '#b46bff' : powerColor(p.damage);
     ctx.beginPath();
     ctx.moveTo(p.x - p.vx * 1.9, p.y - p.vy * 1.9);
     ctx.lineTo(p.x, p.y);
@@ -21,6 +21,7 @@ export function drawProjectiles() {
     ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 4 * view.DPR;
+    if (p.smart || p.storm) ctx.strokeStyle = powerColor(p.storm ? run.superLevels.saw : p.damage);
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.shadowBlur = 0;

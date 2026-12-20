@@ -4,6 +4,7 @@ import { chance, fxRand, fxRi } from '../core/rng.js';
 import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { cols } from './config.js';
+import { waveScale } from './difficulty.js';
 import { gemRadius, jewelTier, reward } from './gems.js';
 import { heal, modify } from './perks.js';
 import { freeGemPosition } from './placement.js';
@@ -80,7 +81,9 @@ export function hitGem(g, amount, fromBall = false, ball = null) {
     destroy(g, ball);
     return;
   }
-  amount = Math.round(modify('hitDamage', amount, g)); // e.g. GIANT SLAYER
+  // Bombs, perk projectiles, blasts and thorns keep up with tougher waves (game/difficulty.js).
+  if (!ball) amount *= waveScale();
+  amount = Math.max(1, Math.round(modify('hitDamage', amount, g))); // e.g. GIANT SLAYER
   // CRITICAL HITS cards: ball hits sometimes deal triple damage.
   const crit = fromBall && run.bonus.crit > 0 && chance(run.bonus.crit);
   if (crit) {
@@ -101,7 +104,7 @@ export function hitGem(g, amount, fromBall = false, ball = null) {
   session.fastNoHitMs = 0;
   g.hitFlash = 10;
   if (fromBall) g.cd = 3;
-  emit('hit', { gem: g, amount, fromBall });
+  emit('hit', { gem: g, amount, fromBall, wasFrozen: !!g.frozen });
   if (g.hp <= 0) destroy(g, ball);
   else {
     window.COREBALL_AUDIO.playRejected();
@@ -163,6 +166,10 @@ export function advanceExplosions() {
       if (g.dead || ring.affected.has(g)) continue;
       if (Math.hypot(g.x - ring.x, g.y - ring.y) <= ring.r + gemRadius(g)) {
         ring.affected.add(g);
+        if (ring.core && g.bomb) {
+          if (!modify('coreIgnitesBomb', false)) continue;
+          emit('bombIgnited', { gem: g });
+        }
         if (ring.push) pushGemUp(g);
         else hitGem(g, ring.damage ?? 24 * (1 + run.bonus.bombdmg));
       }
