@@ -5,8 +5,9 @@ Plain HTML/CSS/JS as native ES modules. No framework. Vite is used only as the d
 
 ## Play it on a phone
 
-- **Live build:** https://askemilling.github.io/Coreball_Proto/ (GitHub Pages serves the `main` branch of
-  `askemilling/Coreball_Proto` from the repo root, unbuilt). Open the link on the phone, then:
+- **Live build:** https://iotuz.github.io/Coreball_Proto/ (GitHub Pages serves the `main` branch of
+  `iotuz/Coreball_Proto`, the `origin` remote, from the repo root, unbuilt). This is the repo all updates go
+  to; `upstream` (askemilling) is no longer used for releases. Open the link on the phone, then:
   - iPhone (Safari): Share → **Add to Home Screen**.
   - Android (Chrome): ⋮ → **Install app** / **Add to Home screen**.
 - **Test local changes on a phone (same Wi-Fi):** `npm run dev` prints a `Network:` URL such as
@@ -101,4 +102,5 @@ Rules of the road:
   so **bump it for every release**.
 - `sw.js` is network-first (always fresh online, cached for offline). It needs no edits for normal releases
   and does not register on localhost.
-- Don't commit or push unless the user asks. Pushing to upstream `main` deploys to everyone.
+- Don't commit or push unless the user asks. Pushing to `main` on `origin` (iotuz) deploys to everyone
+  within a minute or two.
