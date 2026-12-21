@@ -19,6 +19,7 @@
  *   upgradeChosen {id}         a level-up was spent on damage / size / extra
  *   perkEarned {}              a boss was defeated: the 1-of-3 perk screen pops up at once
  *   perkChosen {id}            a perk was taken from the offer
+ *   walletChanged {}           cores, owned or equipped ball skins changed (meta/wallet.js)
  *   changed  {}                HUD-visible values changed (also fired ~10×/s by the loop)
  */
 

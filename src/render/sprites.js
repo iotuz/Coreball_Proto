@@ -2,6 +2,8 @@
 import { run } from '../core/state.js';
 import { ctx } from './canvas.js';
 import { drawSaw } from './super.js';
+import { drawSkin } from './ball-skins.js';
+import { wallet } from '../meta/wallet.js';
 
 export const railTexture = new Image();
 
@@ -70,6 +72,7 @@ po.fill();
 
 export function drawOrb(x, y, r, charged = true) {
   if (run.superLevels.saw) drawSaw(x, y, r, charged);
+  if (drawSkin(ctx, wallet.equipped, x, y, r)) return; // ball shop skin (render/ball-skins.js)
   if (!window.COREBALL_GREY3D?.drawSphere(ctx, x, y, r, 'ball'))
     ctx.drawImage(playerOrb, x - r * 2, y - r * 2, r * 4, r * 4);
 }

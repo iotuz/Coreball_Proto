@@ -56,7 +56,9 @@
           <div class="overlay" id="over">
             <h2>GAME OVER</h2>
             <div id="score"></div>
+            <div id="coresearned" class="cores-earned"></div>
             <button id="again">PLAY AGAIN</button>
+            <button id="openballs" type="button">◆ BALL SHOP</button>
           </div>
         </section>
       </div>
@@ -74,6 +76,7 @@
             aria-pressed="false"
           >
             ♫</button
+          ><button id="ballshopbtn" type="button" aria-label="Ball shop">◆ SHOP</button
           ><button id="reset">GIVE UP</button>
         </div>
       </footer>
@@ -84,6 +87,15 @@
           <p class="shop-help" id="shophelp">Choose one card. Rarer cards are stronger.</p>
           <div class="cards" id="levelcards"></div>
           <button type="button" id="reroll" hidden>REROLL</button>
+        </div>
+      </div>
+      <div class="modal" id="ballshop" hidden>
+        <div class="modal-panel">
+          <h2>BALL SHOP</h2>
+          <div class="shop-balance" aria-live="polite">◆ <span id="corebalance">0</span> CORES</div>
+          <p class="shop-help">Every run turns your score into cores. Skins are just for looks.</p>
+          <div class="cards ball-cards" id="ballcards"></div>
+          <button class="close-modal" id="closeballs" type="button">CLOSE</button>
         </div>
       </div>
       <div class="modal" id="supershop" hidden>

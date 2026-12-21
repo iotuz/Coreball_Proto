@@ -37,6 +37,10 @@ import * as m28 from '../ui/dom.js';
 import * as m29 from '../ui/hud.js';
 import * as m30 from '../ui/music-fader.js';
 import * as m31 from '../ui/progression.js';
+import * as mshop from '../ui/ball-shop.js';
+import * as mskins from '../meta/skins.js';
+import * as mwallet from '../meta/wallet.js';
+import * as mballart from '../render/ball-skins.js';
 
 const failed = [];
 for (const mod of [
@@ -75,6 +79,10 @@ for (const mod of [
   m29,
   m30,
   m31,
+  mshop,
+  mskins,
+  mwallet,
+  mballart,
 ])
   for (const [name, value] of Object.entries(mod)) window[name] = value;
 for (const group of [run, session, view])

@@ -22,6 +22,8 @@ export const run = {
   extra: undefined,
   superLevels: {}, // boss perk levels by id (game/perks.js)
   perkState: {}, // per-perk counters, e.g. vampire kills
+  coresAwarded: false, // this run's cores are already in the wallet (meta/wallet.js)
+  coresEarned: 0,
   gems: [],
   balls: [],
   shards: [],

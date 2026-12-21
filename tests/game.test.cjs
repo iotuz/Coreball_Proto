@@ -673,6 +673,36 @@ const assert = require('node:assert/strict'),
       for (let w = 10; w <= 10; w++) wave = w;
       spawnBoss();
       r.firstBossPlain = gems.find((g) => g.boss).bossType === 'plain';
+      // Ball shop: a run's score becomes cores once; skins are bought with cores and equipped.
+      resetWallet();
+      reset(91);
+      scoreTotal = 1234;
+      finishGame();
+      const paid = wallet.cores === coresForRun(1234) && coresEarned === 123;
+      finishGame(); // ending again (e.g. resuming an ended run) must not pay twice
+      r.coresOnce = paid && wallet.cores === 123;
+      const frostPrice = SKINS.find((x) => x.id === 'frost').price;
+      const tooPoor = !buySkin('golden') && !owns('golden') && wallet.cores === 123;
+      wallet.cores = frostPrice + 5;
+      const bought =
+        buySkin('frost') && owns('frost') && wallet.equipped === 'frost' && wallet.cores === 5;
+      const twice = !buySkin('frost') && wallet.cores === 5;
+      const equipBack = equipSkin('classic') && wallet.equipped === 'classic' && !equipSkin('void');
+      const stored = JSON.parse(localStorage.getItem('coreball-wallet'));
+      r.skinShop =
+        tooPoor &&
+        bought &&
+        twice &&
+        equipBack &&
+        stored.owned.includes('frost') &&
+        stored.cores === 5;
+      r.skinArt = SKINS.every((x) => x.id === 'classic' || typeof BALL_ART[x.id] === 'function');
+      document.getElementById('openballs').click();
+      const shopCards = document.querySelectorAll('#ballcards .card').length;
+      document.getElementById('closeballs').click();
+      r.ballShopUi = shopCards === SKINS.length && document.getElementById('ballshop').hidden;
+      resetWallet();
+      reset();
       // Events: game code announces destruction; listeners can unsubscribe.
       reset();
       let destroyed = 0;

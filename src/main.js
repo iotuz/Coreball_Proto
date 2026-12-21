@@ -19,6 +19,7 @@ import './game/placement.js';
 import './game/run.js';
 import './ui/hud.js';
 import './ui/progression.js';
+import './ui/ball-shop.js';
 import './app/loop.js';
 import './ui/controls.js';
 import './ui/music-fader.js';

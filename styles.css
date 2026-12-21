@@ -877,7 +877,7 @@ button {
   color: #9eb5d7;
 }
 .bottom {
-  grid-template-columns: 1fr auto auto auto auto;
+  grid-template-columns: 1fr auto auto auto auto auto;
   gap: 4px;
 }
 #gray3d {
@@ -897,8 +897,12 @@ button {
   padding: 7px;
   font-size: 16px;
 }
-#reset {
+#ballshopbtn {
   grid-column: 5;
+  color: #ffe2a8;
+}
+#reset {
+  grid-column: 6;
 }
 .bottom button {
   padding-inline: 11px;
@@ -1443,4 +1447,50 @@ button {
   border-radius: 5px;
   font-size: 8px;
   letter-spacing: 0.3px;
+}
+
+/* Ball shop (between runs): cores earned on the game-over screen and skin cards with live previews. */
+.overlay .cores-earned {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #ffb342;
+  text-shadow: 0 0 8px #ffb34288;
+}
+.overlay #openballs {
+  margin-top: 8px;
+  border-color: #ffb342;
+  color: #ffe2a8;
+  box-shadow: 0 0 12px #ffb34255;
+}
+#ballshop .modal-panel {
+  max-height: 92vh;
+  overflow-y: auto;
+}
+#ballshop .shop-balance {
+  color: #ffd27a;
+}
+.ball-cards .card .card-icon {
+  width: 64px;
+  height: 64px;
+  grid-row: span 4;
+  background: radial-gradient(circle, #1b2546, #0b1226);
+}
+.ball-cards .card {
+  grid-template-columns: 64px 1fr;
+}
+.ball-card.equipped {
+  outline: 2px solid #3fe08a;
+  outline-offset: 2px;
+}
+.ball-card.equipped .card-effect {
+  color: #3fe08a;
+  font-weight: 800;
+}
+.ball-card.locked {
+  opacity: 0.55;
+}
+/* Leave room under the last skin so the floating CLOSE button never covers it. */
+#ballshop .ball-cards {
+  padding-bottom: 76px;
 }

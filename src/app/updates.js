@@ -42,6 +42,8 @@ export function saveForUpdate() {
     coins: run.coins,
     superLevels: run.superLevels,
     perkState: run.perkState,
+    coresAwarded: run.coresAwarded,
+    coresEarned: run.coresEarned,
     ended: run.ended,
     rng: rngState(),
   };
@@ -107,6 +109,8 @@ export function resumeAfterUpdate() {
       ended: run.ended,
     } = data);
     run.superLevels = { ...freshPerkLevels(), ...data.superLevels };
+    run.coresAwarded = !!data.coresAwarded;
+    run.coresEarned = Number.isFinite(data.coresEarned) ? data.coresEarned : 0;
     run.perkState = data.perkState && typeof data.perkState === 'object' ? data.perkState : {};
     // Offers are lists of cards ({ id | type, rarity }); anything else is re-rolled below.
     const cards = (list) =>

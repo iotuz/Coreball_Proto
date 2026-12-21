@@ -18,7 +18,7 @@ const path = require('node:path');
 const { serve } = require('./static-server.cjs');
 
 const DEVICES = ['iPhone SE', 'iPhone 13', 'iPhone 15 Pro Max', 'Pixel 7', 'Galaxy S9+'];
-const CONTROLS = ['fastforward', 'gray3d', 'soundtest', 'music', 'reset'];
+const CONTROLS = ['fastforward', 'gray3d', 'soundtest', 'music', 'ballshopbtn', 'reset'];
 const GL_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 async function launch(type) {
@@ -100,6 +100,19 @@ async function checkDevice(name, url, browsers) {
     assert.equal(await page.locator('#shop').isHidden(), false, name + ': level-up pops up');
     await page.tap('#levelcards .card');
     assert.equal(await page.locator('#shop').isHidden(), true, name + ': card tap picks it');
+
+    // The ball shop opens from the game-over screen, fits the phone, and closes again.
+    await page.evaluate(() => finishGame());
+    await page.tap('#openballs');
+    const shopBox = await page.locator('#ballshop .modal-panel').boundingBox();
+    const screen = devices[name].viewport;
+    assert.ok(
+      shopBox && shopBox.x >= 0 && shopBox.x + shopBox.width <= screen.width + 1 && shopBox.y >= 0,
+      name + ': ball shop fits the screen',
+    );
+    await page.tap('#closeballs');
+    assert.equal(await page.locator('#ballshop').isHidden(), true, name + ': ball shop closes');
+    await page.evaluate(() => reset());
 
     if (process.env.COREBALL_SCREENSHOT_DIR) {
       fs.mkdirSync(process.env.COREBALL_SCREENSHOT_DIR, { recursive: true });

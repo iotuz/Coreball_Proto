@@ -44,14 +44,16 @@ src/
             placement.js, gems.js, balls.js, arena.js (W, CEILING), progression.js (XP, levels, boss perk
             picks), perks.js, bosses.js (boss types), difficulty.js, super.js (projectiles), effects.js, config.js
   render/   canvas drawing: renderer.js, gem-layer.js, sprites, loot, crystals3d.js (WebGL/software 3D)
-  ui/       DOM: hud.js, progression.js (level-up + boss perk screens), screens.js, controls.js, music-fader.js
+  meta/     wallet.js (cores, owned skins; localStorage), skins.js (ball skin list)
+  ui/       DOM: hud.js, progression.js (level-up + boss perk screens), ball-shop.js, screens.js, controls.js, music-fader.js
   input/    aim.js (pointer drag → shot)
   audio/    audio.js (Web Audio + iOS handling, window.COREBALL_AUDIO), sfx.js
   app/      loop.js (fixed-tick loop, frame), updates.js (auto-update + save/resume)
   debug/    globals.js — exposes engine names on window for tests and the console
 ```
 
-Progression (decided with the user; don't bring back a currency shop without asking):
+Progression (decided with the user; don't bring back an in-run currency shop without asking — the
+cosmetic ball shop below is the only shop):
 
 - Destroyed crystals drop coins that fly to the level badge and become **XP** (`gainXp`). The top bar under
   HP / wave is the XP bar. Each level (`xpToNext`, rising cost) offers **3 random cards** from `UPGRADES`
@@ -89,6 +91,17 @@ Progression (decided with the user; don't bring back a currency shop without ask
 - Both choice screens pop up **the moment** a pick is earned, even mid-shot, and pause the game
   (`session.shopOpen`) until a card is chosen. There is no close button. Several pending picks come one after
   another, level-ups first, then boss perks (`promptChoice` in `ui/progression.js`).
+
+Ball shop (cosmetic only, between and during runs):
+
+- At the end of a run its score becomes **cores** (`coresForRun`, score ÷ `SCORE_PER_CORE`), paid once per
+  run (`run.coresAwarded`, saved). The wallet (`meta/wallet.js`) lives in localStorage key
+  `coreball-wallet`, not in `run`, and emits `walletChanged`.
+- Skins are data in `meta/skins.js` (id, name, price, rarity, blurb). Each needs art in
+  `render/ball-skins.js` as `BALL_ART[id](ctx, x, y, r, t)`; `drawOrb` draws the equipped skin. Skins never
+  change the rules.
+- The shop (`ui/ball-shop.js`) opens from **◆ SHOP** in the bottom row (pauses via `session.superPaused`)
+  or from the game-over screen. It never opens over a level-up / boss-perk pick.
 
 Rules of the road:
 
