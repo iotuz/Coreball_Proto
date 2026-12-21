@@ -1,6 +1,6 @@
 /* Ball shop: buy and equip ball skins with cores. Opens from the ◆ SHOP button in the bottom row
- * (any time, it pauses the game via session.superPaused) or from the game-over screen. Unlike the
- * level-up and boss-perk screens it can simply be closed; it won't open over one of those.
+ * (any time, it pauses the game via session.superPaused). The game-over screen only shows the cores
+ * earned. Unlike the level-up and boss-perk screens it can simply be closed; it won't open over one of those.
  */
 import { on } from '../core/events.js';
 import { run, session } from '../core/state.js';
@@ -98,7 +98,6 @@ function showEarned() {
     '+' + (run.coresEarned || 0) + ' CORES · BALANCE ◆ ' + wallet.cores;
 }
 
-$('openballs').onclick = openBallShop;
 $('ballshopbtn').onclick = openBallShop;
 $('closeballs').onclick = closeBallShop;
 on('walletChanged', () => {

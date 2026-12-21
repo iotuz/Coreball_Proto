@@ -697,7 +697,7 @@ const assert = require('node:assert/strict'),
         stored.owned.includes('frost') &&
         stored.cores === 5;
       r.skinArt = SKINS.every((x) => x.id === 'classic' || typeof BALL_ART[x.id] === 'function');
-      document.getElementById('openballs').click();
+      document.getElementById('ballshopbtn').click();
       const shopCards = document.querySelectorAll('#ballcards .card').length;
       document.getElementById('closeballs').click();
       r.ballShopUi = shopCards === SKINS.length && document.getElementById('ballshop').hidden;

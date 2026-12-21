@@ -100,8 +100,7 @@ Ball shop (cosmetic only, between and during runs):
 - Skins are data in `meta/skins.js` (id, name, price, rarity, blurb). Each needs art in
   `render/ball-skins.js` as `BALL_ART[id](ctx, x, y, r, t)`; `drawOrb` draws the equipped skin. Skins never
   change the rules.
-- The shop (`ui/ball-shop.js`) opens from **◆ SHOP** in the bottom row (pauses via `session.superPaused`)
-  or from the game-over screen. It never opens over a level-up / boss-perk pick.
+- The shop (`ui/ball-shop.js`) opens from **◆ SHOP** in the bottom row (pauses via `session.superPaused`). It never opens over a level-up / boss-perk pick.
 
 Rules of the road:
 
@@ -119,7 +118,7 @@ Rules of the road:
 
 ## Shipping
 
-- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.5</title>` and the `.sub`
+- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.6</title>` and the `.sub`
   line). Installed copies compare that title with the live one and reload between shots when it is newer,
   so **bump it for every release**.
 - `sw.js` is network-first (always fresh online, cached for offline). It needs no edits for normal releases

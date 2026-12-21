@@ -101,9 +101,8 @@ async function checkDevice(name, url, browsers) {
     await page.tap('#levelcards .card');
     assert.equal(await page.locator('#shop').isHidden(), true, name + ': card tap picks it');
 
-    // The ball shop opens from the game-over screen, fits the phone, and closes again.
-    await page.evaluate(() => finishGame());
-    await page.tap('#openballs');
+    // The ball shop opens from ◆ SHOP in the bottom row, fits the phone, and closes again.
+    await page.tap('#ballshopbtn');
     const shopBox = await page.locator('#ballshop .modal-panel').boundingBox();
     const screen = devices[name].viewport;
     assert.ok(

@@ -1457,12 +1457,6 @@ button {
   color: #ffb342;
   text-shadow: 0 0 8px #ffb34288;
 }
-.overlay #openballs {
-  margin-top: 8px;
-  border-color: #ffb342;
-  color: #ffe2a8;
-  box-shadow: 0 0 12px #ffb34255;
-}
 #ballshop .modal-panel {
   max-height: 92vh;
   overflow-y: auto;
