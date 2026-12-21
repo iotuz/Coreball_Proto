@@ -4,6 +4,7 @@ import { run, view } from '../core/state.js';
 import { CEILING, W } from './arena.js';
 import { tiers } from './config.js';
 import { crystalScale, scaledHp } from './difficulty.js';
+import { BOSS_TYPES, rollBossType } from './bosses.js';
 import { bossHealth, gemRadius } from './gems.js';
 import {
   clearOfRails,
@@ -202,14 +203,17 @@ export function resolveRailOverlaps() {
 
 export function spawnBoss() {
   const bossLevel = Math.max(0, Math.floor(run.wave / BOSS_EVERY) - 1),
+    bossType = rollBossType(bossLevel + 1),
     scale = crystalScale(),
-    maxHp = scaledHp(bossHealth(bossLevel), scale);
+    maxHp = scaledHp(bossHealth(bossLevel) * BOSS_TYPES[bossType].hp, scale);
   const g = {
     t: 8,
     hp: maxHp,
     maxHp,
     scale,
     bossLevel,
+    bossType,
+    spawnWave: run.wave,
     bomb: false,
     dead: false,
     cd: 0,

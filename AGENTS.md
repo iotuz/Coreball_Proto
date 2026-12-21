@@ -42,7 +42,7 @@ src/
   core/     state.js (run / session / view), rng.js (seeded), events.js (on/emit)
   game/     rules: run.js (reset, endShot, finishGame), physics.js, combat.js, spawning.js,
             placement.js, gems.js, balls.js, arena.js (W, CEILING), progression.js (XP, levels, boss perk
-            picks), perks.js, super.js (projectiles), effects.js, config.js
+            picks), perks.js, bosses.js (boss types), difficulty.js, super.js (projectiles), effects.js, config.js
   render/   canvas drawing: renderer.js, gem-layer.js, sprites, loot, crystals3d.js (WebGL/software 3D)
   ui/       DOM: hud.js, progression.js (level-up + boss perk screens), screens.js, controls.js, music-fader.js
   input/    aim.js (pointer drag → shot)
@@ -63,6 +63,10 @@ Progression (decided with the user; don't bring back a currency shop without ask
   hard the build hits, of which HP follows `POWER_SHARE`. Upgrades always pay off, but the board can't
   collapse. Damage not dealt by the ball itself (bombs, perk projectiles, blasts, thorns) is multiplied by
   `waveScale()`. A new card or perk that adds damage must be counted in `buildPower()`.
+- Floor damage uses a crystal's remaining share of its _base_ tier HP (`floorDamage()` in
+  `game/difficulty.js`), so scaled HP never turns one crystal into a 40-HP hit.
+- Level-up offers are drawn by `OFFER_WEIGHTS` in `game/progression.js` (default 1). DAMAGE has 2.2, so
+  it shows up in about 28% of level-ups.
 - There is deliberately **no ball speed card**: the 4× button already speeds shots up.
 - Every card rolls a **rarity**: common (white) · uncommon (green) · rare (blue) · epic (purple) · legendary
   (gold). Weights are in `RARITIES`, and the effect strength comes from each card's `amounts[rarity]`.
@@ -74,6 +78,11 @@ Progression (decided with the user; don't bring back a currency shop without ask
   `game/perks.js` with `name`, `description`, `effect(level)` and an emoji `icon` (or an SVG `art`
   template `perkart-<id>` in `index.html`). Counters a perk keeps go in `run.perkState[id]`. New level-up
   cards only need an entry in `UPGRADES`, and their effect goes into the rules via `run.bonus`.
+- **Boss types** live in `game/bosses.js` (`BOSS_TYPES`): plain, spawner, armored, splitter, shielded.
+  The first boss is always plain, later ones roll a type from the seeded RNG. A splitter's perk pick only
+  comes when its last mini-boss (`g.mini`, same `g.family`) dies. Their effects are drawn in
+  `render/boss-effects.js` from `g.bossType`, `g.armored`, and rings flagged `armorBlock`, `spawnPulse` or
+  `split`.
 - Synergies in `game/perks.js` activate automatically. Saw + chain gives Storm Saw, core + Bigger Blasts
   gives Chain Reaction, vampire + shield gives Blood Shield, guns + homing gives Smart Rounds, and
   slayer + frost gives Shatter. The pick that completes a pair displays a gold hint.
@@ -97,7 +106,7 @@ Rules of the road:
 
 ## Shipping
 
-- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.4</title>` and the `.sub`
+- The version lives **only** in `index.html` (`<title>COREBALL · CRYSTAL STORM V14.5</title>` and the `.sub`
   line). Installed copies compare that title with the live one and reload between shots when it is newer,
   so **bump it for every release**.
 - `sw.js` is network-first (always fresh online, cached for offline). It needs no edits for normal releases

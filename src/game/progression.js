@@ -247,9 +247,29 @@ function pick(ids, count) {
 }
 
 /** Three level-up cards: [{ type, rarity }]. */
+/**
+ * How often a card type shows up in level-up offers (default 1). Ball damage is what gets you
+ * through tougher crystals, so it comes up about twice as often: in ~28% of level-ups (14% before).
+ */
+export const OFFER_WEIGHTS = { damage: 2.2 };
+
+/** `count` distinct items from `ids`, drawn by weight, in seeded random order. */
+function pickWeighted(ids, weight, count) {
+  ids = ids.slice();
+  const picked = [];
+  while (picked.length < count && ids.length) {
+    const total = ids.reduce((sum, id) => sum + weight(id), 0);
+    let roll = random() * total;
+    let i = 0;
+    while (i < ids.length - 1 && (roll -= weight(ids[i])) >= 0) i++;
+    picked.push(ids.splice(i, 1)[0]);
+  }
+  return picked;
+}
+
 export function offerUpgrades() {
   const types = Object.keys(UPGRADES).filter((t) => UPGRADES[t].available?.() ?? true);
-  return pick(types, CHOICES).map((type) => ({
+  return pickWeighted(types, (t) => OFFER_WEIGHTS[t] ?? 1, CHOICES).map((type) => ({
     type,
     rarity: Math.max(UPGRADES[type].minRarity || 0, rollRarity()),
   }));

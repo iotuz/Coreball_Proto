@@ -12,6 +12,7 @@ import * as m6 from '../game/arena.js';
 import * as m7 from '../game/balls.js';
 import * as m8 from '../game/combat.js';
 import * as m9 from '../game/config.js';
+import * as mboss from '../game/bosses.js';
 import * as mdiff from '../game/difficulty.js';
 import * as m10 from '../game/effects.js';
 import * as m11 from '../game/gems.js';
@@ -23,6 +24,7 @@ import * as m16 from '../game/run.js';
 import * as m17 from '../game/spawning.js';
 import * as m18 from '../game/super.js';
 import * as m19 from '../input/aim.js';
+import * as mbfx from '../render/boss-effects.js';
 import * as m20 from '../render/canvas.js';
 import * as m21 from '../render/gem-layer.js';
 import * as m22 from '../render/gem-sprites.js';
@@ -48,6 +50,7 @@ for (const mod of [
   m7,
   m8,
   m9,
+  mboss,
   mdiff,
   m10,
   m11,
@@ -59,6 +62,7 @@ for (const mod of [
   m17,
   m18,
   m19,
+  mbfx,
   m20,
   m21,
   m22,

@@ -2,6 +2,7 @@
 import { on } from '../core/events.js';
 import { run, session } from '../core/state.js';
 import { maxHp } from '../game/perks.js';
+import { bossName } from '../game/bosses.js';
 import { xpToNext } from '../game/progression.js';
 import { isBreatherWave } from '../game/spawning.js';
 import { $ } from './dom.js';
@@ -45,11 +46,12 @@ export function update() {
       : 'Boss defeated · choose 1 of 3 perks.',
   );
   textValue('dmg', run.damage);
+  const boss = run.gems.find((g) => g.boss && !g.dead);
   textValue(
     'remaining',
     run.gems.filter((g) => !g.dead).length +
       ' CRYSTALS' +
-      (run.gems.some((g) => g.boss && !g.dead) ? ' · BOSS: PERK REWARD!' : ''),
+      (boss ? ' · BOSS: ' + bossName(boss) : ''),
   );
   textValue(
     'status',

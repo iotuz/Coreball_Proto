@@ -36,6 +36,19 @@ export function buildPower() {
   );
 }
 
+/** How much of the wave growth floor damage follows (0 = none, 1 = all of it). */
+export const FLOOR_SHARE = 0.5;
+
+/**
+ * Damage a crystal does when it reaches the floor: its remaining share of the *base* tier HP,
+ * growing gently with the wave. Using the scaled HP here made one tough crystal at the floor
+ * cost 40+ HP from wave ~35 on, which turned the descent into a sudden wall.
+ */
+export function floorDamage(g) {
+  const base = Math.max(0, g.hp) / (g.scale || 1);
+  return base * waveScale() ** FLOOR_SHARE;
+}
+
 /** HP multiplier for crystals spawned now. */
 export const crystalScale = () => waveScale() * Math.max(1, buildPower()) ** POWER_SHARE;
 

@@ -621,6 +621,58 @@ const assert = require('node:assert/strict'),
         !shopOpen &&
         pendingLevels === 0 &&
         pendingPerks === 0;
+      // Boss types: the first boss is plain; spawner, armored, splitter and shielded fight differently.
+      reset(77);
+      const mkBoss = (bossType, extra = {}) => ({
+        x: 180,
+        y: 200,
+        t: 8,
+        hp: 100,
+        maxHp: 100,
+        scale: 1,
+        bossLevel: 1,
+        bossType,
+        boss: true,
+        dead: false,
+        cd: 0,
+        ...extra,
+      });
+      const types = new Set();
+      for (let i = 0; i < 200; i++) types.add(rollBossType(2));
+      r.bossTypeRoll = rollBossType(1) === 'plain' && types.size === Object.keys(BOSS_TYPES).length;
+      const armored = mkBoss('armored');
+      gems = [armored];
+      emit('shot', { balls: [] });
+      hitGem(armored, 10);
+      const blocked = armored.hp === 100 && !armored.armored && rings.some((x) => x.armorBlock);
+      hitGem(armored, 10);
+      r.armoredBoss = blocked && armored.hp === 90;
+      const shielded = mkBoss('shielded');
+      gems = [shielded];
+      hitGem(shielded, 10, true, { x: 180, y: 260, vx: 0, vy: -3 });
+      hitGem(shielded, 10, true, { x: 180, y: 140, vx: 0, vy: 3 });
+      r.shieldedBoss = shielded.hp === 100 - 5 - 10;
+      const spawner = mkBoss('spawner', { spawnWave: 10 });
+      gems = [spawner];
+      emit('waveStart', { wave: 11 });
+      r.spawnerBoss =
+        gems.length === 3 &&
+        gems.slice(1).every((g) => !g.boss && Math.hypot(g.x - spawner.x, g.y - spawner.y) < 110);
+      reset(78);
+      const splitter = mkBoss('splitter', { maxHp: 120, hp: 1 });
+      gems = [splitter];
+      destroy(splitter);
+      const parts = gems.filter((g) => g.mini && !g.dead);
+      const noPickYet = pendingPerks === 0 && parts.length === 3 && parts.every((g) => g.hp === 30);
+      destroy(parts[0]);
+      destroy(parts[1]);
+      const stillNone = pendingPerks === 0;
+      destroy(parts[2]);
+      r.splitterBoss = noPickYet && stillNone && pendingPerks === 1;
+      reset(79);
+      for (let w = 10; w <= 10; w++) wave = w;
+      spawnBoss();
+      r.firstBossPlain = gems.find((g) => g.boss).bossType === 'plain';
       // Events: game code announces destruction; listeners can unsubscribe.
       reset();
       let destroyed = 0;

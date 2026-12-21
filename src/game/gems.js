@@ -2,6 +2,7 @@
 import { tiers } from './config.js';
 
 export function gemRadius(g) {
+  if (g.mini) return 17; // SPLITTER boss parts
   return g.boss ? 25 + Math.min(6, g.bossLevel || 0) * 1.1 : g.super ? 15 : 11;
 }
 

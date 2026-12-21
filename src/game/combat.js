@@ -5,6 +5,7 @@ import { run, session, view } from '../core/state.js';
 import { CEILING } from './arena.js';
 import { cols } from './config.js';
 import { waveScale } from './difficulty.js';
+import { armorBlocks, bossDefeated, shieldFactor } from './bosses.js';
 import { gemRadius, jewelTier, reward } from './gems.js';
 import { heal, modify } from './perks.js';
 import { freeGemPosition } from './placement.js';
@@ -55,10 +56,13 @@ export function awardDestroyed(g, ball = null) {
   run.cleared++;
   run.rings.push({ x: g.x, y: g.y, r: 2, life: 12, hit: true });
   shardsAt(g.x, g.y, g.boss ? 5 : g.t, g.boss ? 35 : 11);
-  const points = g.boss ? 250 + (g.bossLevel || 0) * 50 : reward(g.t);
+  const points = g.boss
+    ? Math.round((250 + (g.bossLevel || 0) * 50) / (g.mini ? 3 : 1))
+    : reward(g.t);
   run.scoreTotal += points;
   run.coins.push({ x: g.x, y: g.y, vx: fxRand(-1, 1), vy: -fxRand(1, 2), v: points, life: 0 });
-  if (g.boss) {
+  // A SPLITTER boss only pays out once its last part is gone (game/bosses.js).
+  if (g.boss && bossDefeated(g)) {
     heal(run.bonus.secondwind);
     grantPerkPick();
   }
@@ -81,6 +85,13 @@ export function hitGem(g, amount, fromBall = false, ball = null) {
     destroy(g, ball);
     return;
   }
+  // Boss types (game/bosses.js): ARMORED blocks the first hit of a shot, SHIELDED halves hits from below.
+  if (g.boss && armorBlocks(g)) {
+    if (ball) g.cd = 3;
+    session.fastNoHitMs = 0;
+    return;
+  }
+  amount *= shieldFactor(g, ball);
   // Bombs, perk projectiles, blasts and thorns keep up with tougher waves (game/difficulty.js).
   if (!ball) amount *= waveScale();
   amount = Math.max(1, Math.round(modify('hitDamage', amount, g))); // e.g. GIANT SLAYER

@@ -9,6 +9,7 @@ import { gemRadius } from './gems.js';
 import { freshPerkLevels, modify } from './perks.js';
 import { distanceToRail, railAboveLaunchZone, railOnBoard } from './placement.js';
 import { BOSS_EVERY, freshBonus } from './progression.js';
+import { floorDamage } from './difficulty.js';
 import { addGems, crystalDescent, resolveRailOverlaps, spawnBoss, spawnCount } from './spawning.js';
 
 /**
@@ -108,7 +109,7 @@ export function endShot() {
   for (const g of run.gems) {
     g.y += modify('descent', crystalDescent(g), g);
     if (g.y + gemRadius(g) >= view.FLOOR) {
-      lost += Math.max(0, g.hp);
+      lost += floorDamage(g); // game/difficulty.js
       g.dead = true;
     }
   }

@@ -3,6 +3,7 @@ import { run, session, view } from '../core/state.js';
 import { CEILING, W } from '../game/arena.js';
 import { gemRadius, jewelTier } from '../game/gems.js';
 import { canvas, ctx } from './canvas.js';
+import { drawBossBurst } from './boss-effects.js';
 import { bombAura, drawLivingGem, gemLayer, greyUses3D, rebuildGemLayer } from './gem-layer.js';
 import { drawBomb, drawGoldBoss, drawPushMark } from './gem-sprites.js';
 import { image } from './images.js';
@@ -142,6 +143,7 @@ export function render(t) {
   if (view.gemLayerDirty) rebuildGemLayer();
   ctx.drawImage(gemLayer, 0, 0, W, view.H);
   if (greySurface) ctx.drawImage(greySurface, 0, 0, W, view.H);
+  for (const r of run.rings) if (r.armorBlock || r.spawnPulse || r.split) drawBossBurst(r, t);
   for (const g of run.gems) drawLivingGem(g, t);
   for (const rail of run.rails) {
     ctx.save();
@@ -232,7 +234,7 @@ export function render(t) {
   }
   ctx.restore();
   for (const r of run.rings) {
-    if (r.well) continue;
+    if (r.well || r.armorBlock || r.spawnPulse || r.split) continue;
     if (r.glow) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';

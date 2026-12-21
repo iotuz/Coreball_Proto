@@ -2,6 +2,7 @@
 import { view } from '../core/state.js';
 import { gemRadius } from '../game/gems.js';
 import { ctx } from './canvas.js';
+import { drawBossOverlay } from './boss-effects.js';
 
 export function drawBomb(g, t) {
   const pulse = 0.5 + 0.5 * Math.sin(t * 0.008 + g.x),
@@ -143,6 +144,7 @@ export function drawGoldBoss(g, t) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  drawBossOverlay(g, r, t);
   ctx.font = '800 13px system-ui';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
